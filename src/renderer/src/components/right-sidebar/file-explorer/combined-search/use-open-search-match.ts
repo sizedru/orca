@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useAppStore } from '@/store/index'
 import type { FileSearchResultOwner } from '@/lib/files/search/file-search-result-owner'
 import type {
@@ -21,10 +21,17 @@ export function useOpenSearchMatch({
   isCurrentOwner: (owner: FileSearchResultOwner | null | undefined) => boolean
 }): (fileResult: SearchFileResult, match: SearchMatch) => void {
   const navigateTo = useAppStore((s) => s.navigateTo)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
   return useCallback(
     (fileResult: SearchFileResult, match: SearchMatch) => {
       const canApply = (): boolean =>
-        resultQuery === liveQueryRef.current && isCurrentOwner(resultOwner)
+        mountedRef.current && resultQuery === liveQueryRef.current && isCurrentOwner(resultOwner)
       if (!canApply()) {
         return
       }

@@ -30,6 +30,15 @@ describe('Monaco navigation tracking suppression', () => {
     }) => void)[] = []
     const viewStateKey = 'tab-b'
     const modelUri = 'file:///b.ts'
+    const savedViewState: editor.ICodeEditorViewState = {
+      cursorState: [],
+      viewState: {
+        scrollLeft: 0,
+        firstPosition: { lineNumber: 1, column: 1 },
+        firstPositionDeltaTop: 0
+      },
+      contributionsState: {}
+    }
     // SAFETY: this focused fake implements only the Monaco methods these functions call.
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: focused Monaco test double omits unrelated editor API
     const editorInstance = {
@@ -43,11 +52,11 @@ describe('Monaco navigation tracking suppression', () => {
       },
       onDidScrollChange: () => ({ dispose: vi.fn() }),
       setScrollTop: vi.fn(),
-      restoreViewState: () => {
+      restoreViewState: vi.fn(() => {
         for (const listener of cursorListeners) {
           listener({ position: { lineNumber: 40, column: 3 } })
         }
-      },
+      }),
       focus: vi.fn()
     } as unknown as editor.IStandaloneCodeEditor
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -76,9 +85,10 @@ describe('Monaco navigation tracking suppression', () => {
       }
     })
     const beforeRestore = stack
-    scrollTopCache.set(viewStateKey, 10)
+    editorViewStateCache.set(JSON.stringify([viewStateKey, modelUri]), savedViewState)
 
     restoreMonacoViewState(editorInstance, viewStateKey)
+    expect(editorInstance.restoreViewState).toHaveBeenCalledWith(savedViewState)
     expect(stack).toBe(beforeRestore)
 
     const afterOtherTab = updateEditorNavigationPosition(stack, 'a.ts', {

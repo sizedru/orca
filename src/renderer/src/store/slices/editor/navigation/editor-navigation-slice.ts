@@ -233,8 +233,8 @@ export function createEditorNavigationSlice(set: EditorSet, get: EditorGet): Edi
         }
       }
 
-      recordNavigation(get, worktreeId, path, options, position)
       const fileId = get().openFile(file, openOptions)
+      recordNavigation(get, worktreeId, path, options, position)
       options.beforeOpen?.(fileId)
       if (options.reveal !== false) {
         scheduleEditorLineReveal(get, path, position.lineNumber, position.column, fileId, {

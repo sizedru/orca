@@ -15,6 +15,7 @@ import {
   pruneKeptEntries,
   type KeptWorktreeSurfaceRemoval
 } from './kept-worktree-surface-pruning'
+import { closeEditorNavigationFiles } from '../editor/navigation/editor-navigation-close-state'
 
 // Pure lifecycle patches let repo/worktree/SSH callers clear layout and other state in one atomic update.
 
@@ -194,6 +195,12 @@ export function removeWorktreeLayout(
       ]
     })
   )
+  const openFiles = keep(remainingFiles, kept?.files)
+  const editorNavigationHistoryByWorktree = closeEditorNavigationFiles(
+    omitByWorktree(s.editorNavigationHistoryByWorktree),
+    removed.kept ? s.openFiles.filter((file) => removed.kept?.fileIds.has(file.id)) : [],
+    openFiles
+  )
   const activeFiles = Object.fromEntries(
     Object.entries(keep(omitByWorktree(s.activeFileIdByWorktree), kept?.activeFileIds)).map(
       ([id, selected]) => [id, selected && survivingIds.has(selected) ? selected : null]
@@ -235,7 +242,7 @@ export function removeWorktreeLayout(
     browserTabsByWorktree: keep(omitByWorktree(s.browserTabsByWorktree), kept?.browserTabs),
     // Why guarded: a removed worktree usually has no open file, and an unconditional
     // filter would hand openFiles a new identity anyway.
-    openFiles: keep(remainingFiles, kept?.files),
+    openFiles,
     activeTabIdByWorktree: keep(omitByWorktree(s.activeTabIdByWorktree), kept?.activeTabIds),
     activeFileIdByWorktree: activeFiles,
     activeBrowserTabIdByWorktree: keep(
@@ -245,7 +252,7 @@ export function removeWorktreeLayout(
     activeTabTypeByWorktree: ownerActiveTypes,
     recentlyClosedEditorTabsByWorktree: recentEditors,
     recentlyClosedTabKindsByWorktree: recentKinds,
-    editorNavigationHistoryByWorktree: omitByWorktree(s.editorNavigationHistoryByWorktree),
+    editorNavigationHistoryByWorktree,
     activeTabId: s.activeTabId && tabIds.has(s.activeTabId) ? null : s.activeTabId,
     activeFileId:
       activeFileCleared || (s.activeFileId && !survivingIds.has(s.activeFileId))
