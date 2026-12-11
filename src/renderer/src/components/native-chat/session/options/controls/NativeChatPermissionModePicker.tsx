@@ -15,9 +15,14 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import {
   AGENT_CHAT_PERMISSION_MODE_OPTION_ID,
+  isAgentChatPermissionChoice,
   isAgentChatPermissionMode,
   type AgentChatPermissionMode
 } from '../../../../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
+import {
+  agentChatPermissionModes,
+  savedChatPermissionMode
+} from '../../../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
 import { agentPermissionSettingsSourceName } from '../../../../../../../shared/agent-launch/permissions/agent-permission-settings-source'
 import { nativeChatPermissionSettingsHint } from './native-chat-permission-settings-hint'
 import type {
@@ -98,6 +103,7 @@ export type NativeChatPermissionModePickerProps = {
   currentLabel?: string
   /** `icon` is the composer pill: the mode's neutral icon alone, named by its tooltip. */
   appearance?: 'icon' | 'compact' | 'form'
+  unconfirmed?: boolean
   activeValue?: string
   onSelect: (mode: AgentChatPermissionMode) => void
   /** A first choice that sets no mode; shown as current while `current` is absent. */
@@ -116,7 +122,8 @@ function NativeChatPermissionModePickerInner({
   currentLabel,
   appearance = 'compact',
   inherit,
-  activeValue
+  activeValue,
+  unconfirmed = false
 }: NativeChatPermissionModePickerProps): React.JSX.Element {
   const t = useTranslate()
   useUiLanguageRevision()
@@ -146,13 +153,21 @@ function NativeChatPermissionModePickerInner({
     : activeValue === 'own'
       ? ownSettings
       : null
-  const label = activeLabel
+  const label = unconfirmed
     ? t(
-        'components.native-chat.composer.permissionAppliesNextMessage',
-        '{{saved}} applies to your next message; currently using {{active}}',
-        { saved: selectedLabel, active: activeLabel }
+        'components.native-chat.composer.permissionUnconfirmed',
+        '{{saved}} selected · unconfirmed',
+        {
+          saved: selectedLabel
+        }
       )
-    : selectedLabel
+    : activeLabel
+      ? t(
+          'components.native-chat.composer.permissionAppliesNextMessage',
+          '{{saved}} applies to your next message; currently using {{active}}',
+          { saved: selectedLabel, active: activeLabel }
+        )
+      : selectedLabel
   // A reported mode is not an explicit pick, so its tooltip and name say where it comes from.
   const described =
     own && !activeLabel && (shown !== current || ownPlan)
@@ -162,11 +177,13 @@ function NativeChatPermissionModePickerInner({
           { mode: label, agent: settingsAgent }
         )
       : label
-  const hint = nativeChatPermissionSettingsHint({
-    current,
-    reported,
-    deferred: activeLabel !== null
-  })
+  const hint = unconfirmed
+    ? null
+    : nativeChatPermissionSettingsHint({
+        current,
+        reported,
+        deferred: activeLabel !== null
+      })
   const hintLabel =
     hint === 'unnamed-report'
       ? t(
@@ -183,9 +200,10 @@ function NativeChatPermissionModePickerInner({
         : null
   // The icon-only pill shows no name, so its tooltip always names the mode before any hint.
   const iconOnly = appearance === 'icon'
-  const TriggerIcon = isAgentChatPermissionMode(shown)
-    ? NATIVE_CHAT_PERMISSION_MODE_ICONS[shown]
-    : Icon
+  const TriggerIcon =
+    !unconfirmed && isAgentChatPermissionMode(shown)
+      ? NATIVE_CHAT_PERMISSION_MODE_ICONS[shown]
+      : Icon
   return (
     <DropdownMenu>
       <Tooltip>
@@ -291,27 +309,36 @@ const NO_PENDING_MARK = (): void => {}
 export function NativeChatComposerPermissionPicker({
   surface,
   snapshot,
-  agent
+  agent,
+  switchAgent
 }: {
   surface: SessionOptionsSurface | null
   snapshot: readonly SessionOptionDescriptor[]
   agent?: string
+  switchAgent?: string
 }): React.JSX.Element | null {
   const descriptor = snapshot.find((entry) => entry.id === AGENT_CHAT_PERMISSION_MODE_OPTION_ID)
   const current = descriptor?.kind.type === 'select' ? descriptor.kind.currentValue : undefined
   if (!surface || !descriptor || descriptor.kind.type !== 'select') {
     return null
   }
+  const switchSupport = switchAgent ? agentChatPermissionModes(switchAgent) : null
   const modes = descriptor.kind.choices
     .map((choice) => choice.value)
     .filter(isAgentChatPermissionMode)
+    .filter((mode) => !switchSupport || switchSupport.modes.includes(mode))
   if (modes.length === 0) {
     return null
   }
   return (
     <NativeChatPermissionModePicker
-      current={current}
-      reported={descriptor.kind.reportedValue}
+      current={
+        switchSupport && isAgentChatPermissionChoice(current)
+          ? savedChatPermissionMode(switchSupport, current)
+          : current
+      }
+      reported={switchSupport ? undefined : descriptor.kind.reportedValue}
+      unconfirmed={!switchSupport && descriptor.valueSource === 'unknown'}
       appearance="icon"
       modes={modes}
       activeValue={descriptor.valueSource === 'dispatched' ? descriptor.activeValue : undefined}

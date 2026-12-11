@@ -13,6 +13,11 @@ import {
 /** How a chat host installs and signs in each agent. `installCommand` is a POSIX shell line; `windowsInstallScript` is the official PowerShell installer. */
 export const AGENT_SESSION_SETUP_COMMANDS = [
   {
+    agent: 'mistral-vibe',
+    loginCommand: ['vibe-acp', '--setup'],
+    installCommand: 'curl -fsSL https://mistral.ai/vibe/install.sh | bash'
+  },
+  {
     agent: 'claude',
     loginCommand: ['claude', 'auth', 'login'],
     installCommand: 'curl -fsSL https://claude.ai/install.sh | bash',
@@ -131,6 +136,13 @@ export const AGENT_SESSION_SETUP_COMMANDS = [
     agent: 'dsh',
     loginCommand: ['dsh', 'web'],
     installCommand: 'npm install -g @deepseek-ai/dsh'
+  },
+  {
+    agent: 'qoder-cn',
+    loginCommand: ['qoderclicn'],
+    slashCommand: '/login',
+    installCommand: 'curl -fsSL https://qoder.com.cn/install | bash',
+    windowsInstallScript: 'https://qoder.com.cn/install.ps1'
   },
   // An `agy` login signs in only chats on agy's own home (`system`); Orca's homes keep their own.
   {

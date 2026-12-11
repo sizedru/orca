@@ -31,6 +31,7 @@ import type {
 } from '../ui-chrome/ui-chrome-types'
 import type {
   ActivityGroupBy,
+  ActivityInboxStatusFilter,
   ThreadReadFilter
 } from '../agent-status/presentation/agents-view-thread-filters'
 import type { WorkspaceStatusDefinition } from '../worktree/types'
@@ -135,6 +136,8 @@ export type PersistedUIState = {
   agentsReadFilter?: ThreadReadFilter
   /** Agents-view thread grouping. Absent means 'status'. */
   agentsGroupBy?: ActivityGroupBy
+  /** Activity inbox status filter (rail on). Absent means 'all'. */
+  activityInboxStatusFilter?: ActivityInboxStatusFilter
   collapsedGroups: string[]
   uiZoomLevel: number
   editorFontZoomLevel: number
@@ -179,6 +182,7 @@ export type PersistedUIState = {
   _museStatusBarDefaultAdded?: boolean
   /** One-shot migration flag for adding the default-on DeepSeek status item. */
   _deepseekStatusBarDefaultAdded?: boolean
+  _mistralVibeStatusBarDefaultAdded?: boolean
   /** One-shot migration flag for adding the default-on Git blame status item. */
   _gitBlameStatusBarDefaultAdded?: boolean
   statusBarItems: StatusBarItem[]

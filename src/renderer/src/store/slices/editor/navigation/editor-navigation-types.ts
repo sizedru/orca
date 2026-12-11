@@ -17,6 +17,7 @@ export type EditorNavigateToOptions = EditorNavigationRecordOptions & {
   openOptions?: OpenFileOptions
   open?: boolean
   reveal?: boolean
+  lfPosition?: boolean
   matchLength?: number
   viewStateId?: string
   linkIntent?: EditorOpenLinkIntent | null

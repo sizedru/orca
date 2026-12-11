@@ -9,6 +9,7 @@ import * as compactionSchemas from '../conversation-context/agent-session-compac
 import { BOT_JOURNAL_ITEM_BODIES } from './agent-session-journal-bot-item-schemas'
 import { BoundedPayload, ProviderFrame } from './agent-session-journal-bounded-payload-schema'
 import * as z from 'zod'
+import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { AgentSessionContextUsageSchema } from '../conversation-context/agent-session-context-usage-schema'
 import { AgentJournalThreadGoalStateSchema } from './agent-session-journal-thread-goal-schema'
 import { AgentSessionFailureFactSchema } from '../failures/agent-session-failure-fact-schema'
@@ -166,6 +167,7 @@ const TurnLifecycleFields = {
   // Keep newer verdicts readable; readAgentJournalTurnOutcome maps unplaceable ones to unknown.
   outcome: z.string().min(1).optional(),
   userItemId: z.string().min(1).optional(),
+  replayedGoal: lazyZodSchema(() => z.literal(true).optional()),
   startedAt: z.number().finite().positive().optional(),
   requestedAt: z.number().finite().positive().optional(),
   completedAt: z.number().finite().positive().optional(),
@@ -253,14 +255,17 @@ const KnownItemBody = z.discriminatedUnion('kind', [
       })
       .optional(),
     harnessSwitch: StatusRowSchemas.AgentJournalHarnessSwitchSchema.optional(),
-    compaction: StatusRowSchemas.AgentJournalCompactionTokensSchema.optional()
+    compaction: StatusRowSchemas.AgentJournalCompactionTokensSchema.optional(),
+    liveRetryShown: z.literal(true).optional(),
+    ciResultAt: z.number().int().nonnegative().optional()
   }),
   z.object({
     kind: z.literal('turn'),
     ...TurnLifecycleFields,
     steered: z.literal(true).optional(),
     contextUsage: AgentSessionContextUsageSchema.optional(),
-    providerTurnId: z.string().min(1).optional()
+    providerTurnId: z.string().min(1).optional(),
+    originTurnItemId: z.string().min(1).optional()
   }),
   ...BOT_JOURNAL_ITEM_BODIES
 ])

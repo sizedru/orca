@@ -136,7 +136,10 @@ export function createMarkdownLinkAction(
             }
           )
         } else {
-          get().openFile(targetFile, openOptions)
+          const fileId = get().openFile(targetFile, openOptions)
+          if (target.anchor && language === 'markdown') {
+            get().setPendingMarkdownAnchor({ fileId, anchor: target.anchor })
+          }
         }
       }
 

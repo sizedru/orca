@@ -11,13 +11,15 @@ export function openMatchResult(params: {
   fileResult: SearchFileResult
   match: SearchMatch
   navigateTo: EditorNavigationSlice['navigateTo']
+  setMarkdownViewMode: (fileId: string, mode: 'source') => void
   canApply?: () => boolean
 }): void {
-  const { resultOwner, fileResult, match, navigateTo, canApply } = params
+  const { resultOwner, fileResult, match, navigateTo, setMarkdownViewMode, canApply } = params
   if (!resultOwner) {
     return
   }
 
+  const language = detectLanguage(fileResult.relativePath)
   navigateTo(
     resultOwner.worktreeId,
     fileResult.filePath,
@@ -26,11 +28,17 @@ export function openMatchResult(params: {
       file: {
         relativePath: fileResult.relativePath,
         runtimeEnvironmentId: resultOwner.runtimeEnvironmentId,
-        language: detectLanguage(fileResult.relativePath)
+        language
       },
       openOptions: {
         suppressActiveRuntimeFallback: resultOwner.runtimeEnvironmentId === null
       },
+      beforeOpen: (fileId) => {
+        if (language === 'markdown') {
+          setMarkdownViewMode(fileId, 'source')
+        }
+      },
+      lfPosition: true,
       matchLength: match.matchLength,
       canApply
     }

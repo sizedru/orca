@@ -16,6 +16,11 @@ export function kiroV3TranscriptPathForManifest(filePath: string): string {
     : ''
 }
 
+/** Legacy Grok rows are sessions/<group>/<id>/summary.json; agent-host rows are their own .jsonl. */
+export function isGrokLegacySummaryPath(filePath: string): boolean {
+  return getRuntimePathBasename(filePath) === 'summary.json'
+}
+
 export function grokTranscriptPathForMetadata(filePath: string): string {
   return replaceSessionFileName(filePath, 'chat_history.jsonl')
 }
@@ -56,9 +61,9 @@ const logFileResolvers = {
   opencode2: () => null,
   zcode: () => null,
   grok: (filePath) =>
-    getRuntimePathBasename(filePath) === 'summary.json'
+    isGrokLegacySummaryPath(filePath)
       ? grokTranscriptPathForMetadata(filePath)
-      : null,
+      : jsonlLog(filePath),
   openclaw: jsonlLog,
   devin: jsonLog,
   droid: jsonlLog,
@@ -70,7 +75,8 @@ const logFileResolvers = {
   kiro: (filePath) =>
     kiroV3TranscriptPathForManifest(filePath) || kiroTranscriptPathForMetadata(filePath) || null,
   // Compressed .jsonl.zstd DSH logs cannot open as plain text in Monaco; match Codex's .jsonl-only policy.
-  dsh: jsonlLog
+  dsh: jsonlLog,
+  'mistral-vibe': () => null
 } satisfies Record<AiVaultAgent, LogFileResolver>
 
 export function aiVaultSessionLogFilePath(

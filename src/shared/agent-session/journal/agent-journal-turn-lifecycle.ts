@@ -20,6 +20,8 @@ export type AgentJournalTurnLifecycle = {
    *  itself when provider output opened a turn with no user item; absent means
    *  an older host. */
   userItemId?: string
+  /** Self-opened goal continuation reconstructed by provider history catch-up. */
+  replayedGoal?: true
   startedAt?: number
   /** Host clock at the send that opened this turn, when one is known. `startedAt`
    *  remains the provider turn-open instant and is never rewritten. */
@@ -33,4 +35,6 @@ export type AgentJournalTurnLifecycle = {
   /** On a turn a conversation command opened: the provider turn that carried out the command,
    *  once the provider opened one. Nothing else re-derives it after the command settles. */
   providerTurnId?: string
+  /** Root turn whose background task notification opened this turn; chained notifications keep the root. */
+  originTurnItemId?: string
 }

@@ -3,14 +3,15 @@ import type {
   AgentSessionMcpOperation,
   AgentSessionMcpResult
 } from '../../../../shared/agent-session/options/protocol/agent-session-mcp'
-import type { PrepareStructuredRewind } from './structured-agent-session-rewind-contract'
+import type * as rewind from './structured-agent-session-rewind-contract'
 import type { ProviderProcessCloseOptions } from '../../../provider-process/provider-process-close'
-import type { NativeCopyCoverage } from '../../agent-session-journal/context-epochs/journal-history-origin'
-import type { StructuredAgentSessionConversationCopyInput } from './structured-agent-session-conversation-copy-input'
+import type {
+  StructuredAgentSessionConversationCopyInput,
+  StructuredConversationCopyResult
+} from './structured-agent-session-conversation-copy-input'
 import type { CodexAccountUsageRead } from '../../../rate-limits/providers/codex/codex-rpc-rate-limit-mapper'
 import type { ClaudeAccountRecipe } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-acquired-account'
-import type { StructuredAgentSessionAdmitFreshInput } from '../delivery/structured-agent-session-input-admission'
-import type { AiVaultConversationCopy } from '../../../../shared/ai-vault/resume/ai-vault-resume-preparation'
+import type { StructuredAgentSessionDispatchInput } from './structured-agent-session-dispatch-input'
 import type { StructuredAgentSessionAdapterControls as AdapterControls } from './structured-agent-session-adapter-account'
 import type {
   AgentSessionRewindFork,
@@ -21,7 +22,6 @@ import type { AgentSessionRewindReason } from '../../../../shared/agent-session/
 
 import type {
   AgentJournalAnsweredTurnIdentity,
-  AgentJournalMessageItem,
   AgentJournalTurnItem
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentJournalItemIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
@@ -127,6 +127,8 @@ export type StructuredAgentSessionEndedEvent = {
   /** An unexpected exit Orca caused by stopping the agent after its own failure; log only. */
   closedByOrca?: true
   deathEvidenceKind?: 'kill-delivered'
+  /** Relay connection dropped before exit was observed; exit was not proven from the agent itself. */
+  outcomeLost?: true
   /** Execution-host observations from a requested provider close, when available. */
   processExit?: {
     root: 'live' | 'unverifiable' | 'exited'
@@ -213,29 +215,12 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
   releaseAcquisition?(input: { sessionId: string }): Promise<boolean>
   hasOwnedAcquisition?(sessionId: string): boolean
   stoppedAcquisition?(sessionId: string): AcquisitionReceipt | undefined
-  dispatch(input: {
-    sessionId: string
-    clientMessageId: string
-    body: AgentJournalMessageItem
-    /** Apply immutable submission choices only to this dispatch. */
-    executionOptions?: AgentSessionExecutionOptions
-    /** Abort only before provider write, preserving the original signal reason so the host knows it was unwritten. */
-    signal?: AbortSignal
-    fence: number
-    /** Preserve submission time as the opened turn’s requestedAt. */
-    requestedAt?: number
-    beforeDispatch?: () => Promise<void>
-    /** Whether the host still owns this exact child after asynchronous preparation. */
-    isCurrent?: () => boolean
-    admitFreshInput?: StructuredAgentSessionAdmitFreshInput
-    /** Mark preparation before choices mutate the provider. */
-    onInputPreparation?: () => void
-    /** Checkpoint between choice application and execution-evidence capture. */
-    onExecutionSnapshot?: () => void
-  }): Promise<AgentSessionDispatchOutcome>
+  dispatch(input: StructuredAgentSessionDispatchInput): Promise<AgentSessionDispatchOutcome>
   /** Narrow declared rewind per session; agent supplies the resting-session answer. */
   rewindSupport?(sessionId: string, agent?: string): AgentSessionRewindSupport
-  prepareRewind?: PrepareStructuredRewind
+  prepareRewind?: rewind.PrepareStructuredRewind
+  /** Read the provider's own file checkpoint; the host supplies workspace exclusion. */
+  checkNativeRewindFiles?: rewind.CheckNativeRewindFiles
   /** Observe lost-reply rewind effects without repeating; keptTurnId null means no turns retained. */
   recoverRewind?(input: {
     sessionId: string
@@ -243,13 +228,20 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
     signal?: AbortSignal
     beforeTurnId: string
     keptTurnId: string | null
+    historyDigest?: string
+    keptHistoryDigest?: string
     threadId?: string
   }): Promise<{ ok: true } | { ok: false; reason: AgentSessionRewindReason }>
   rewind?(input: {
     sessionId: string
     fence: number
     beforeTurnId: string
-  }): Promise<{ ok: true } | { ok: false; reason: AgentSessionRewindReason }>
+    historyDigest?: string
+    restoreFiles?: boolean
+  }): Promise<
+    | { ok: true; filesRestored?: boolean; filesRollbackIncomplete?: boolean }
+    | { ok: false; reason: AgentSessionRewindReason }
+  >
   /** Save the rewind fork before changing journal/record; refusals preserve the conversation, even at rest. */
   forkForRewind?(input: {
     record: AgentSessionRecord
@@ -262,6 +254,7 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
   compact?(input: {
     sessionId: string
     fence: number
+    executionOptions?: AgentSessionExecutionOptions
     command: StructuredAgentSessionCommandRun
   }): Promise<AgentSessionCommandAdmission>
   /** Rejection proves refusal (goalsDisabled: the agent's config turns goals off); thrown changes have unknown effects. */
@@ -282,6 +275,9 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
   liveTurnId?(sessionId: string): string | null | undefined
   /** Narrow declared steering to the live acquisition's negotiated support. */
   steeringMode?(sessionId: string): 'inject' | 'queue' | undefined
+  /** The live agent takes another send now though earlier ones are still unread: it reads every
+   *  waiting send together. Otherwise later sends wait for the earlier one's turn. */
+  takesSendNow?(sessionId: string): boolean
   /** The live child opened in another approval mode than requested and this input picks another model. */
   requiresModelTransitionRestart?(input: {
     sessionId: string
@@ -310,6 +306,7 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
   retireStartup?(sessionId: string, acquisitionGeneration: string): void
   /** Undefined preserves the client catalog when the provider reports none. */
   readCommands?(sessionId: string): AgentSessionSlashCommand[] | undefined
+  refreshCommands?(sessionId: string): Promise<void>
   atRestCommands?: StructuredAgentSessionAtRestCommands
   /** Claim the live callback, build reply, commit journal CAS, then answer; reject unbuildable replies before commit. */
   answerPrompt(input: {
@@ -353,7 +350,7 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
   /** Copy the provider conversation without changing the chat’s ID; omit for CLI-based forks. */
   copyConversation?(
     input: StructuredAgentSessionConversationCopyInput
-  ): Promise<AiVaultConversationCopy & { resumeCursor?: string; coverage?: NativeCopyCoverage }>
+  ): Promise<StructuredConversationCopyResult>
   /** Before a gone run is settled: import its agent's own history (no child), ending a turn it finished. */
   catchUpGoneRun?(input: StructuredAgentSessionGoneRun): Promise<void>
   /** Give the agent's own conversation the user's chat name, as the agent's own rename would:
@@ -382,7 +379,7 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
     options?: ProviderProcessCloseOptions
   ): Promise<boolean>
   /** Sink-failure shutdown leaves exit recovery unexpected. */
-  forceCloseSession?(sessionId: string): Promise<boolean>
+  forceCloseSession?(sessionId: string, observeClose?: AgentSessionCloseObserver): Promise<boolean>
   /** Teardown without requiring a future-resume cursor. */
   disposeSession?(
     sessionId: string,

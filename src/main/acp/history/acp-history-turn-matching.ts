@@ -94,7 +94,7 @@ export function matchAcpHistoryTurns(
       if (native !== undefined) {
         matched.set(source.turn, native)
       }
-    } else if (selfOpened < Infinity) {
+    } else if (selfOpened < Infinity && !(scope.agent === 'mistral-vibe' && historical)) {
       kind.set(source.turn, 'native')
       boundaries.set(
         source.turn,
@@ -192,7 +192,10 @@ export function matchAcpHistoryTurns(
       if (kind.has(id) || candidate.items.some((item) => acpHistoryHasOutput(item.body))) {
         continue
       }
-      const text = candidate.source.textOnly ? acpPromptDigest(candidate.source.user.blocks) : null
+      const text =
+        candidate.source.textOnly && candidate.source.user
+          ? acpPromptDigest(candidate.source.user.blocks)
+          : null
       if (text === null) {
         continue
       }

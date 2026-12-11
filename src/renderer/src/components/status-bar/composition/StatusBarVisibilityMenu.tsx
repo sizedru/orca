@@ -96,7 +96,8 @@ export function StatusBarVisibilityMenu({
         {isAntigravityStatusBarItemAvailable(
           detectedAgentIds,
           ownerUsage.rateLimits.antigravity,
-          ownerUsage.rateLimits.antigravityTarget
+          ownerUsage.rateLimits.antigravityTarget,
+          (ownerUsage.rateLimits.antigravityAccounts?.length ?? 0) > 0
         ) && (
           <DropdownMenuCheckboxItem
             checked={statusBarItems.includes('antigravity')}
@@ -199,6 +200,13 @@ export function StatusBarVisibilityMenu({
         >
           <AgentIcon agent="copilot" size={14} />
           {t('auto.components.status.bar.StatusBar.copilotUsageMenu', 'Copilot Usage')}
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          checked={statusBarItems.includes('mistral-vibe')}
+          onCheckedChange={() => toggleStatusBarItem('mistral-vibe')}
+        >
+          <AgentIcon agent="mistral-vibe" size={14} />
+          {t('auto.lib.agent.catalog.ca73055bd0', 'Mistral Vibe')}
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
           checked={statusBarItems.includes('deepseek')}

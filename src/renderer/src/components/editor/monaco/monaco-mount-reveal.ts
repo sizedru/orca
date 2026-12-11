@@ -1,5 +1,6 @@
 import type { editor } from 'monaco-editor'
 import { useAppStore } from '@/store'
+import { modelRevealPosition } from './monaco-reveal-range'
 import { restoreMonacoViewState } from './monaco-view-state-persistence'
 import type { MonacoRevealScheduler } from './use-monaco-reveal-scheduler'
 
@@ -10,6 +11,7 @@ export function revealMonacoAfterMount({
   viewStateKey,
   viewStateId,
   passiveMirror,
+  content,
   queueReveal
 }: {
   editorInstance: editor.IStandaloneCodeEditor
@@ -18,6 +20,7 @@ export function revealMonacoAfterMount({
   viewStateKey: string
   viewStateId?: string
   passiveMirror: boolean
+  content: string
   queueReveal: MonacoRevealScheduler['queueReveal']
 }): boolean {
   const reveal = passiveMirror ? null : useAppStore.getState().pendingEditorReveal
@@ -41,10 +44,11 @@ export function revealMonacoAfterMount({
     restoreMonacoViewState(editorInstance, viewStateKey, () => false)
     return false
   }
+  const target = modelRevealPosition(content, reveal)
   queueReveal(
     editorInstance,
-    reveal.line,
-    reveal.column,
+    target.line,
+    target.column,
     reveal.matchLength,
     () => {
       reveal.onApplied?.()

@@ -1,9 +1,10 @@
-import { prepareWorktreeModelStartupInputs } from './runtime-worktree-model-startup'
-import { isWslShellName } from '../../../../shared/shell/launch/local-windows-terminal-runtime'
+import {
+  prepareWorktreeModelStartupInputs,
+  type WorktreeModelStartupEnvironment
+} from './runtime-worktree-model-startup'
 import type { SessionOptionValue } from '../../../../shared/native-chat/input/native-chat-session-options'
 import { agentStartedTelemetry } from '../../../agent-launch/agent-started-telemetry'
 import type { AgentLaunchPreferences } from '../../../../shared/agent-session/lifecycle/operations/agent-session-host-authority'
-import type { Repo } from '../../../../shared/repository/repo-types'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { WorktreeStartupLaunch } from '../../../../shared/worktree/creation/launch-types'
 import { repoIsRemote } from '../../../../shared/agent-launch/startup/agent-launch-remote'
@@ -38,8 +39,7 @@ type AttributedWorktreeStartupLaunch = WorktreeStartupLaunch & {
   telemetry: NonNullable<WorktreeStartupLaunch['telemetry']>
 }
 
-type StartupEnvironment = {
-  repo: Pick<Repo, 'path' | 'connectionId' | 'executionHostId'>
+type StartupEnvironment = WorktreeModelStartupEnvironment & {
   settings: ReturnType<RuntimeStore['getSettings']>
   /** Resolve the execution host's quoting/spawn fact, or the repair error that refuses startup. */
   getLaunchRuntime: (agent: TuiAgent) => ReturnType<typeof resolveStartupAgentLaunchRuntime>
@@ -122,11 +122,11 @@ export async function buildWorktreeStartupForDraft(
         }
       : {})
   })
-  const prepared = await prepareWorktreeModelStartupInputs({
-    inputs: resolvedInputs,
-    cwd: repo.path,
-    isWsl: !(launchRuntime instanceof Error) && isWslShellName(launchRuntime.pty.shellOverride)
-  })
+  const prepared = await prepareWorktreeModelStartupInputs(
+    resolvedInputs,
+    launchRuntime,
+    environment
+  )
   const launchArgs = prepared.inputs
   const telemetry = agentStartedTelemetry(agent, environment.launchSource)
   const draftPlan = prepared.launchConfig
@@ -181,6 +181,8 @@ export async function buildWorktreeStartupForAgent(
     ) => Parameters<typeof buildAgentStartupPlan>[0]['sessionOptions'] | undefined
     /** Caller delivers any uncarried prompt; report typed-line carry. Absent preserves CLI behavior. */
     onPromptCarry?: (carried: boolean) => void
+    /** Plan the full line at any size; onPromptCarry still reports a prompt the plan moved after startup. */
+    forceLine?: true
   }
 ): Promise<{
   agent: TuiAgent
@@ -205,15 +207,15 @@ export async function buildWorktreeStartupForAgent(
     sessionOptions:
       environment.sessionOptions ?? environment.toSessionOptions(environment.launchPreferences)
   })
-  const prepared = await prepareWorktreeModelStartupInputs({
-    inputs: resolvedInputs,
-    cwd: repo.path,
-    isWsl: !(launchRuntime instanceof Error) && isWslShellName(launchRuntime.pty.shellOverride)
-  })
+  const prepared = await prepareWorktreeModelStartupInputs(
+    resolvedInputs,
+    launchRuntime,
+    environment
+  )
   const planInputs = prepared.inputs
   const prompt = environment.prompt ?? ''
   let startupPlan: ReturnType<typeof buildAgentStartupPlan>
-  if (environment.onPromptCarry) {
+  if (environment.onPromptCarry && !environment.forceLine) {
     const offered = planStartupWithPromptCandidate(planInputs, prompt, {
       shellName: nameLocalTypedLineShell({
         isRemote: repoIsRemote(repo),
@@ -232,6 +234,9 @@ export async function buildWorktreeStartupForAgent(
     }
   } else {
     startupPlan = buildAgentStartupPlan({ ...planInputs, prompt, allowEmptyPromptLaunch: true })
+    if (startupPlan && prompt.trim()) {
+      environment.onPromptCarry?.(startupPlan.followupPrompt === null)
+    }
   }
   if (!startupPlan) {
     throw new Error(`Could not build launch command for ${agent}.`)
@@ -248,7 +253,8 @@ export async function buildWorktreeStartupForAgent(
       telemetry: agentStartedTelemetry(agent, environment.launchSource)
     },
     launchRuntime,
-    ...(startupPlan.followupPrompt
+    // A carry-reporting caller delivers the uncarried prompt itself and observes the result.
+    ...(startupPlan.followupPrompt && !environment.onPromptCarry
       ? {
           followup: { agent, prompt: startupPlan.followupPrompt }
         }
@@ -263,12 +269,16 @@ export async function resolveWorktreeCreateAgentStartup(
     prompt: string | undefined,
     preferences: AgentLaunchPreferences | undefined,
     inputs: {
+      accountEnv?: Readonly<Record<string, string>>
+      startupCwd?: string
+      signal?: AbortSignal
       agentArgs?: string | null
       sessionOptions?: Readonly<Record<string, SessionOptionValue>>
       extraAgentArgs?: string
       suppressStartupUpdatePrompt?: boolean
       launchSource?: string
       onPromptCarry?: (carried: boolean) => void
+      forceLine?: true
     }
   ) =>
     | Promise<{
@@ -288,12 +298,16 @@ export async function resolveWorktreeCreateAgentStartup(
     return null
   }
   const built = await build(args.startupAgent, args.startupPrompt, args.startupLaunchPreferences, {
+    ...(args.startupAccountEnv ? { accountEnv: args.startupAccountEnv } : {}),
+    ...(args.startupCwd ? { startupCwd: args.startupCwd } : {}),
+    ...(args.signal ? { signal: args.signal } : {}),
     ...(args.startupAgentArgs !== undefined ? { agentArgs: args.startupAgentArgs } : {}),
     ...(args.startupSessionOptions ? { sessionOptions: args.startupSessionOptions } : {}),
     ...(args.startupExtraAgentArgs ? { extraAgentArgs: args.startupExtraAgentArgs } : {}),
     ...(args.startupSuppressUpdatePrompt ? { suppressStartupUpdatePrompt: true } : {}),
     ...(args.startupLaunchSource ? { launchSource: args.startupLaunchSource } : {}),
-    ...(args.onStartupPromptCarry ? { onPromptCarry: args.onStartupPromptCarry } : {})
+    ...(args.onStartupPromptCarry ? { onPromptCarry: args.onStartupPromptCarry } : {}),
+    ...(args.startupPromptCarry === 'force-line' ? { forceLine: true as const } : {})
   })
   return args.startupAccountEnv
     ? {

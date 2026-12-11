@@ -86,6 +86,7 @@ export async function prepareStructuredAgentSessionFork(
       agent: input.agent,
       providerHandle: sourceHead.handle
     },
+    targetSessionId: input.envelope.sessionId,
     providerSessionId,
     accountHome: record.accountHome
   }).catch((error: unknown) => {
@@ -126,6 +127,7 @@ export async function prepareStructuredAgentSessionFork(
   }
   const prepared = await host.deps.journalDatabase.prepareForkCopy({
     source: proof,
+    ...(copy.vibeMapping ? { vibeMapping: copy.vibeMapping } : {}),
     ...(input.agent === 'codex'
       ? { sourceThreadId: providerSessionId, childThreadId: copy.sessionId }
       : {})

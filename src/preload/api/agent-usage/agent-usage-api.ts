@@ -1,4 +1,9 @@
+import type {
+  MistralVibeUsageSnapshot,
+  MistralVibeUsageBreakdownKind
+} from '../../../shared/agent-usage/analytics/mistral-vibe-usage-types'
 import type { AccountUsageUpdate } from '../../../shared/agent-usage/rate-limits/rate-limit-usage-updates'
+import type { UsageReadingsSnapshot } from '../../../shared/agent-usage/rate-limits/usage-readings-types'
 import type {
   BackendConnectionListener,
   BackendConnectionPurpose
@@ -21,11 +26,13 @@ import type {
 } from '../../../shared/agent-usage/analytics/muse-usage-types'
 import type {
   AntigravityTargetUsageRead,
+  ClaudeRateLimitResetResult,
   CodexRateLimitResetResult,
   RateLimitRuntimeTarget,
   RateLimitState,
   RuntimeTargetUsageProvider,
-  RuntimeTargetUsageRead
+  RuntimeTargetUsageRead,
+  UseClaudeResetGrantRequest
 } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 
 export type UsageProviderSnapshot = {
@@ -66,18 +73,26 @@ export type CodexUsageApi = UsageProviderApi<CodexUsageSnapshot, CodexUsageBreak
 
 export type OpenCodeUsageApi = UsageProviderApi<OpenCodeUsageSnapshot, OpenCodeUsageBreakdownKind>
 
+export type MistralVibeUsageApi = UsageProviderApi<
+  MistralVibeUsageSnapshot,
+  MistralVibeUsageBreakdownKind
+>
+
 export type MuseUsageApi = UsageProviderApi<MuseUsageSnapshot, MuseUsageBreakdownKind>
 
 export type RateLimitsApi = {
   get: () => Promise<RateLimitState>
+  getReadings?: (hostId?: string) => Promise<UsageReadingsSnapshot>
   refresh: (displayedAccounts?: readonly RuntimeTargetUsageProvider[]) => Promise<RateLimitState>
   refreshOnOwnerReturn: () => Promise<void>
   refreshCodexForTarget: (target: RateLimitRuntimeTarget) => Promise<RateLimitState>
   consumeCodexResetCredit: () => Promise<CodexRateLimitResetResult>
+  useClaudeResetGrant: (request: UseClaudeResetGrantRequest) => Promise<ClaudeRateLimitResetResult>
   refreshClaudeForTarget: (target: RateLimitRuntimeTarget) => Promise<RateLimitState>
-  fetchInactiveClaudeAccounts: (nativeChatPreview?: boolean) => Promise<void>
-  fetchInactiveCodexAccounts: () => Promise<void>
+  fetchInactiveClaudeAccounts: (nativeChatPreview?: boolean, force?: boolean) => Promise<void>
+  fetchInactiveCodexAccounts: (force?: boolean) => Promise<void>
   refreshGrok: () => Promise<RateLimitState>
+  refreshKimi: () => Promise<RateLimitState>
   refreshCursor: () => Promise<RateLimitState>
   refreshCopilot: () => Promise<RateLimitState>
   refreshOpenCodeGo: () => Promise<RateLimitState>

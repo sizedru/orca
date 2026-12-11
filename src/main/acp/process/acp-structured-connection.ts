@@ -1,6 +1,36 @@
+import type { VibeForkMapping } from '../../mistral-vibe/vibe-fork-mapping'
 import type { AcpAgentConnection, AcpAgentConnectionOptions } from './acp-agent-connection'
 import type { AcpKeptSession } from './acp-kept-session'
+import type { PromptResponse } from '../generated/acp-protocol.generated'
 import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
+
+export type KeptAcpAdoptedPrompt = {
+  /** Every line the agent sent for this prompt is in the replay. */
+  whole?: boolean
+  answered: (
+    received?: (response: PromptResponse) => void,
+    rejected?: (error: unknown) => void
+  ) => Promise<PromptResponse>
+}
+
+export type AcpKeptSessionLike = Pick<
+  AcpKeptSession,
+  | 'initialize'
+  | 'answerStart'
+  | 'agentExited'
+  | 'freshOwed'
+  | 'replaySettled'
+  | 'launchOutgrown'
+  | 'owesPrompt'
+  | 'replayKey'
+  | 'promptReplayedWhole'
+  | 'earlierPrompt'
+  | 'openWork'
+  | 'openWorkUntracked'
+  | 'releaseOutput'
+> & {
+  earlierPrompts?: (count?: number) => readonly KeptAcpAdoptedPrompt[]
+}
 
 export type AcpStructuredConnection = Pick<
   AcpAgentConnection,
@@ -30,9 +60,23 @@ export type AcpStructuredConnection = Pick<
   | 'close'
   | 'processTreeUnproven'
 > & {
+  /** Why the current operation can only be stopped by ending the session. */
+  readonly turnCancelRefusal?: string
+  forkWithMapping?(
+    sessionId: string,
+    cwd: string,
+    throughTurnId?: string,
+    signal?: AbortSignal
+  ): Promise<{
+    sessionId: string
+    mapping: VibeForkMapping
+  }>
   readonly lastCloseResult?: AcpAgentConnection['lastCloseResult']
   readonly lostBeforeExit?: AcpAgentConnection['lostBeforeExit']
-  readonly kept?: AcpAgentConnection['kept']
+  readonly kept?: AcpKeptSessionLike | null
+  /** Relay id for a relayed shared-server lease, so request/message identity survives restarts. */
+  readonly relayId?: string
+  readonly onAgentTurnEnded?: () => void
   /** Multiplexed onto a shared ACP server process; single-chat recovery must never signal its PID. */
   readonly shared?: true
   /** True when the shared server is still open and serving live sibling leases (not a failed solo stop). */

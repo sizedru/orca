@@ -20,17 +20,27 @@ import {
 } from '../../../shared/agent-launch/catalog/tui-agent-config'
 import { applyManagedDataAccountEnvironment } from '../../managed-data-accounts/launch-environment'
 import { OrchestrationError } from '../../runtime/orchestration/orchestration-error'
-import { probeOpenCodeLaunchCapabilities } from './opencode-launch-capabilities'
+import { getOpenCodeLaunchExecutable } from './opencode-launch-capabilities'
+import { probeOpenCodeCliVersion } from './opencode-cli-version'
+import { resolveCommandOnLocalPath } from '../../ipc/command-path/command-path-resolver'
+import { refreshAgentCommandSearchPath } from '../../ipc/command-path/agent-detection-shell-path'
+import { hasPathSeparatorToken } from '../../../shared/agent-launch/installation/managed-agent-command-token'
 import { resolveOpenCodeDirectModelExecutable } from './opencode-model-executable'
 import {
   OPENCODE_MODEL_CONFIG_REFUSAL,
+  OPENCODE_MODEL_NOT_FOUND_REFUSAL,
   OPENCODE_MODEL_TRANSPORT_REFUSAL,
-  OPENCODE_MODEL_VERSION_REFUSAL
+  OPENCODE_MODEL_VERSION_REFUSAL,
+  OPENCODE_MODEL_VERSION_UNREADABLE_REFUSAL
 } from '../../../shared/agent-launch/choices/agent-launch-model-preferences'
 
+import type { PlanVibeCatalogCheck } from '../../mistral-vibe/vibe-terminal-model'
+
 type StartupScope = {
+  planVibeCatalogCheck?: PlanVibeCatalogCheck
   inputs: AgentStartupPlanInputs
   cwd: string
+  accountEnv?: Readonly<Record<string, string>>
   isWsl?: boolean
   hostIdentity?: string
   signal?: AbortSignal
@@ -47,22 +57,42 @@ export async function resolveOpenCodeModelLaunchRoute(
   const command =
     inputs.cmdOverrides.opencode ||
     getTuiAgentLaunchCommand(TUI_AGENT_CONFIG.opencode, inputs.platform)
-  const env: Record<string, string> = {}
-  for (const [key, value] of Object.entries({ ...process.env, ...inputs.agentEnv })) {
-    if (value !== undefined) {
-      env[key] = value
+  const executable = getOpenCodeLaunchExecutable(command, 'opencode')
+  const resolveLaunch = async () => {
+    const env: Record<string, string> = {}
+    for (const [key, value] of Object.entries({ ...process.env, ...inputs.agentEnv })) {
+      if (value !== undefined) {
+        env[key] = value
+      }
     }
+    applyManagedDataAccountEnvironment(env, { launchAgent: 'opencode' })
+    const executablePath = executable
+      ? await resolveCommandOnLocalPath(executable, { env, cwd: options.cwd })
+      : null
+    return { env, executablePath }
   }
-  applyManagedDataAccountEnvironment(env, { launchAgent: 'opencode' })
-  const capabilities = await probeOpenCodeLaunchCapabilities({
-    command,
-    agent: 'opencode',
-    cwd: options.cwd,
+  let launch = await resolveLaunch()
+  if (!launch.executablePath && executable && !hasPathSeparatorToken(executable)) {
+    // Orca's PATH can lag the terminal's: a pending or failed startup probe, or a CLI installed since.
+    await refreshAgentCommandSearchPath('if-idle')
+    launch = await resolveLaunch()
+  }
+  const { env, executablePath } = launch
+  if (!executablePath) {
+    refuseModel(OPENCODE_MODEL_NOT_FOUND_REFUSAL)
+  }
+  const capabilities = await probeOpenCodeCliVersion({
+    executablePath,
     env,
+    cwd: options.cwd,
     hostIdentity: options.hostIdentity
   }).catch(() => null)
-  const legacy = isVerifiedOpenCodeLegacyModelVersion(capabilities?.version)
-  if (!legacy && !isVerifiedOpenCodeConfigModelVersion(capabilities?.version)) {
+  const version = capabilities?.version
+  if (!version) {
+    refuseModel(OPENCODE_MODEL_VERSION_UNREADABLE_REFUSAL)
+  }
+  const legacy = isVerifiedOpenCodeLegacyModelVersion(version)
+  if (!legacy && !isVerifiedOpenCodeConfigModelVersion(version)) {
     refuseModel(OPENCODE_MODEL_VERSION_REFUSAL)
   }
   return { command, env, legacy }
@@ -136,13 +166,24 @@ export async function prepareOpenCodeModelStartupInputs(
   }
 }
 
+export async function prepareExecutionHostStartupInputs(
+  options: StartupScope
+): Promise<{ inputs: AgentStartupPlanInputs; launchConfig?: SleepingAgentLaunchConfig }> {
+  const { agent, sessionOptions } = options.inputs
+  if (agent === 'mistral-vibe' && (sessionOptions?.model || sessionOptions?.effort)) {
+    const { prepareVibeTerminalModel } = await import('../../mistral-vibe/vibe-terminal-model')
+    return { inputs: await prepareVibeTerminalModel(options) }
+  }
+  return prepareOpenCodeModelStartupInputs(options)
+}
+
 export async function buildExecutionHostAgentStartupPlan(
   options: StartupScope & {
     prompt: string
     promptDelivery?: 'auto-submit' | 'draft'
   }
 ) {
-  const prepared = await prepareOpenCodeModelStartupInputs(options)
+  const prepared = await prepareExecutionHostStartupInputs(options)
   if (prepared.launchConfig && options.promptDelivery === 'draft') {
     refuseModel()
   }
@@ -167,7 +208,7 @@ export async function planExecutionHostStartupWithPromptCandidate(
     host: { shellName?: string; provesAgentInFront: boolean }
   }
 ): Promise<{ plan: AgentStartupPlan | null; promptCarried: boolean }> {
-  const prepared = await prepareOpenCodeModelStartupInputs(options)
+  const prepared = await prepareExecutionHostStartupInputs(options)
   const offered = planStartupWithPromptCandidate(prepared.inputs, options.prompt, options.host)
   if (offered.plan && prepared.launchConfig) {
     offered.plan.launchConfig = prepared.launchConfig

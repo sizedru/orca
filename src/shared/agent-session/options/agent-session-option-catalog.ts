@@ -1,3 +1,4 @@
+import { MISTRAL_VIBE_LAUNCH_OPTIONS } from './catalog-providers/agent-session-option-catalog-mistral-vibe'
 import { DSH_LAUNCH_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-dsh'
 import { OPENCODE_LAUNCH_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-opencode'
 import { CODEBUDDY_SESSION_OPTION_CATALOG } from './catalog-providers/agent-session-option-catalog-codebuddy'
@@ -23,6 +24,7 @@ import type {
   CatalogOption
 } from './catalog-providers/agent-session-option-catalog-types'
 import type { SessionOptionValue } from '../../native-chat/input/native-chat-session-options'
+import { optionCatalogAgent } from './option-catalog-agent'
 
 const CATALOGS: AgentSessionOptionCatalogMap = {
   antigravity: ANTIGRAVITY_SESSION_OPTION_CATALOG,
@@ -37,7 +39,7 @@ const CATALOGS: AgentSessionOptionCatalogMap = {
 }
 
 export function getAgentSessionOptionCatalog(agent: AgentType): AgentSessionOptionCatalog | null {
-  return CATALOGS[agent] ?? null
+  return CATALOGS[optionCatalogAgent(agent)] ?? null
 }
 
 export function findCatalogModel(
@@ -94,6 +96,9 @@ export function sessionOptionValueIsValid(value: unknown): value is SessionOptio
 export function getAgentSessionOptionLaunchCatalog(
   agent: AgentType
 ): AgentSessionOptionCatalog | null {
+  if (agent === 'mistral-vibe') {
+    return MISTRAL_VIBE_LAUNCH_OPTIONS
+  }
   return agent === 'copilot'
     ? COPILOT_LAUNCH_OPTION_CATALOG
     : agent === 'opencode'

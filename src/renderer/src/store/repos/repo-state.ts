@@ -48,6 +48,16 @@ export type FolderWorkspaceDeleteOptions = {
 }
 export const ERROR_TOAST_DURATION = 60_000
 
+export type FolderWorkspaceStartupRefusal = {
+  createdFolderWorkspaceId: string
+  executionHostId: ExecutionHostId
+  warning: string
+}
+
+export type FolderWorkspaceCreationOutcome =
+  | FolderWorkspaceCreateResult
+  | FolderWorkspaceStartupRefusal
+
 export type RepoUpdate = Partial<
   Pick<
     Repo,
@@ -246,14 +256,14 @@ export type RepoSlice = {
     connectionId?: string
     scanId?: string
     runtimeEnvironmentId: string | null
-    mode: 'group' | 'separate'
+    mode: 'project' | 'group' | 'separate'
   }) => Promise<ProjectGroupImportResult | null>
   /** `hostId` is the host of the project that seeds the group. */
   createProjectGroup: (name: string, hostId: ExecutionHostId) => Promise<ProjectGroup | null>
   createFolderWorkspace: (
     args: FolderWorkspaceCreateInput,
     options: FolderWorkspacePathStatusRouteOptions & { signal?: AbortSignal }
-  ) => Promise<FolderWorkspaceCreateResult | null>
+  ) => Promise<FolderWorkspaceCreationOutcome | null>
   getFolderWorkspacePathStatusCacheKey: (
     request: FolderWorkspacePathStatusRequest,
     options: FolderWorkspacePathStatusRouteOptions

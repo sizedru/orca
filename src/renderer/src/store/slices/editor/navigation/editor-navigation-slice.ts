@@ -3,7 +3,7 @@ import { getRelativePathInsideRoot } from '@/lib/path'
 import type { AppState } from '../../../types'
 import type { EditorGet, EditorSet } from '../types/editor-set-get'
 import type { OpenFile } from '../types/open-file'
-import { getOpenedEditFileIdAfterOpen } from '../file-ids/editor-file-ids'
+import { resolveEditorFileIdForOwner } from '../file-ids/editor-file-ids'
 import { scheduleEditorLineReveal } from '../focus/editor-focus-reveal'
 import {
   EMPTY_EDITOR_NAVIGATION_STACK,
@@ -181,6 +181,7 @@ export function createEditorNavigationSlice(set: EditorSet, get: EditorGet): Edi
             existingFileId,
             {
               viewStateId: options.viewStateId,
+              lfPosition: options.lfPosition,
               matchLength: options.matchLength,
               beforePublish: options.beforePublish,
               onApplied: options.onApplied,
@@ -216,6 +217,7 @@ export function createEditorNavigationSlice(set: EditorSet, get: EditorGet): Edi
               shown.fileId,
               {
                 viewStateId: options.viewStateId ?? shown.viewStateId,
+                lfPosition: options.lfPosition,
                 matchLength: options.matchLength,
                 beforePublish: options.beforePublish,
                 onApplied: options.onApplied,
@@ -228,7 +230,11 @@ export function createEditorNavigationSlice(set: EditorSet, get: EditorGet): Edi
           recordOnce()
         }
         return {
-          fileId: result?.fileId ?? getOpenedEditFileIdAfterOpen(get(), path, worktreeId),
+          fileId:
+            result?.fileId ??
+            resolveEditorFileIdForOwner(get(), path, worktreeId, file.runtimeEnvironmentId, [
+              'edit'
+            ]),
           result
         }
       }
@@ -239,6 +245,7 @@ export function createEditorNavigationSlice(set: EditorSet, get: EditorGet): Edi
       if (options.reveal !== false) {
         scheduleEditorLineReveal(get, path, position.lineNumber, position.column, fileId, {
           viewStateId: options.viewStateId,
+          lfPosition: options.lfPosition,
           matchLength: options.matchLength,
           beforePublish: options.beforePublish,
           onApplied: options.onApplied,

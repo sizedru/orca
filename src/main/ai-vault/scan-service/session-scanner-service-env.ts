@@ -1,4 +1,7 @@
-import { isBunCompiledExecutable } from '../../../shared/runtime/bun-compiled-executable'
+import {
+  isBunAotExecutable,
+  isBunCompiledExecutable
+} from '../../../shared/runtime/bun-compiled-executable'
 
 /** Allowlist child environments to exclude secrets and Node flags that override heap caps or load code. */
 
@@ -49,6 +52,8 @@ const AGENT_ROOT_ENV_ALLOWLIST = [
   'PRIME_AGENT_CODING_AGENT_DIR',
   'PRIME_AGENT_CODING_AGENT_SESSION_DIR',
   'PRIME_AGENT_SESSION_DIR',
+  'VIBE_HOME',
+  'UV_TOOL_BIN_DIR',
   // OpenCode and migrated OMP stores follow the XDG data root.
   'XDG_DATA_HOME'
 ] as const
@@ -88,7 +93,7 @@ export function buildAiVaultServiceEnv(
     platform
   )
   env.ELECTRON_RUN_AS_NODE = '1'
-  if (isBunCompiledExecutable()) {
+  if (isBunCompiledExecutable() && !isBunAotExecutable()) {
     env.BUN_BE_BUN = '1'
   }
   return env

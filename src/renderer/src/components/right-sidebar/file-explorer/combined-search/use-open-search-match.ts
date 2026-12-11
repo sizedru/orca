@@ -21,6 +21,7 @@ export function useOpenSearchMatch({
   isCurrentOwner: (owner: FileSearchResultOwner | null | undefined) => boolean
 }): (fileResult: SearchFileResult, match: SearchMatch) => void {
   const navigateTo = useAppStore((s) => s.navigateTo)
+  const setMarkdownViewMode = useAppStore((s) => s.setMarkdownViewMode)
   const mountedRef = useRef(true)
   useEffect(() => {
     mountedRef.current = true
@@ -35,8 +36,8 @@ export function useOpenSearchMatch({
       if (!canApply()) {
         return
       }
-      openMatchResult({ resultOwner, fileResult, match, navigateTo, canApply })
+      openMatchResult({ resultOwner, fileResult, match, navigateTo, setMarkdownViewMode, canApply })
     },
-    [isCurrentOwner, liveQueryRef, navigateTo, resultOwner, resultQuery]
+    [isCurrentOwner, liveQueryRef, navigateTo, resultOwner, resultQuery, setMarkdownViewMode]
   )
 }

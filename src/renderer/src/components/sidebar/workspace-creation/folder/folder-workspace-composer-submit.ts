@@ -1,3 +1,4 @@
+import { revealFolderAfterStartupRefusal } from './reveal-folder-after-startup-refusal'
 import { toast } from 'sonner'
 import {
   buildFolderWorkspaceStartupPayload,
@@ -64,7 +65,9 @@ export async function submitFolderWorkspaceCreate({
   runtimeEnvironmentId = null,
   createFolderWorkspace,
   onOpenChange
-}: SubmitFolderWorkspaceCreateParams): Promise<boolean> {
+}: SubmitFolderWorkspaceCreateParams): Promise<
+  'created' | 'created-not-revealed' | 'creation-failed'
+> {
   const legacyInputs = legacyLaunchInputs ?? launchInputs
   const agentArgs = legacyInputs ? legacyInputs.agentArgs : requestedAgentArgs
   const sessionOptions = launchInputs ? launchInputs.sessionOptions : requestedSessionOptions
@@ -212,14 +215,17 @@ export async function submitFolderWorkspaceCreate({
     ...(pendingFirstAgentMessageRename ? { pendingFirstAgentMessageRename: true } : {})
   })
   if (!result) {
-    return false
+    return 'creation-failed'
   }
-  const workspace = result.folderWorkspace
+  if ('createdFolderWorkspaceId' in result) {
+    onOpenChange(false)
+    return revealFolderAfterStartupRefusal(result, runtimeEnvironmentId)
+  }
   reviewSetupTrustMismatch(
     useAppStore.getState,
     projectGroupHookTrustKey(projectGroup),
     getRepoExecutionHostId(projectGroup),
-    { ...result, worktree: folderWorkspaceToWorktree(workspace) },
+    { ...result, worktree: folderWorkspaceToWorktree(result.folderWorkspace) },
     runtimeEnvironmentId
       ? { kind: 'environment', environmentId: runtimeEnvironmentId }
       : { kind: 'local' }
@@ -241,6 +247,7 @@ export async function submitFolderWorkspaceCreate({
   }
   onOpenChange(false)
   try {
+    const workspace = result.folderWorkspace
     const activationHolder: {
       value: ReturnType<typeof activateAndRevealFolderWorkspace>
     } = { value: false }
@@ -300,5 +307,5 @@ export async function submitFolderWorkspaceCreate({
     // Creation succeeded; a transient activation failure must not keep its completed modal open.
     console.error('Failed to activate folder workspace after create:', error)
   }
-  return true
+  return 'created'
 }
