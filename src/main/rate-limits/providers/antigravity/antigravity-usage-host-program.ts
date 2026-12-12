@@ -2,6 +2,7 @@ import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
+import { antigravityDevCommand } from '../../../antigravity/antigravity-dev-command'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
 import { abortSignalWithTimeout } from '../../../lib/abort-signal-with-timeout'
 import {
@@ -134,7 +135,8 @@ export async function resolveAntigravityHostProgram(
     resolveCommand?: typeof resolveCommandOnLocalPath
   }
 ): Promise<string | null> {
-  return (options.resolveCommand ?? resolveCommandOnLocalPath)(command, {
+  const program = antigravityDevCommand(options.platform) ?? command
+  return (options.resolveCommand ?? resolveCommandOnLocalPath)(program, {
     platform: options.platform,
     env: envWithInstallDirectoriesOnPath(options.env, options.platform)
   })

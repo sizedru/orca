@@ -2,6 +2,7 @@
 // home Orca owns (`--gemini-dir`) for any other method, and for chats Orca's retired server started.
 
 import { join } from 'node:path'
+import { antigravityDevCommand } from './antigravity-dev-command'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import {
   antigravityAgyOrcaHomeRevision,
@@ -110,7 +111,7 @@ function scrubAgyHostEnvironment(
 // method via ACP `authenticate`, which agy persists, so a Google chat clears it before launch.
 const ANTIGRAVITY_AGY_LAUNCH_SPEC = {
   agent: 'antigravity',
-  command: ACP_CHAT_COMMAND_IGNORING_TERMINAL.antigravity.command,
+  command: antigravityDevCommand() ?? ACP_CHAT_COMMAND_IGNORING_TERMINAL.antigravity.command,
   ignoreAgentCommandSetting: true,
   args: ({ fullAccess, additionalDirs = [] }) => [
     ...ACP_CHAT_COMMAND_IGNORING_TERMINAL.antigravity.args,
