@@ -28,6 +28,9 @@ import {
   HostAccountSignInFlowParams,
   HostAccountSignInCodeParams
 } from '../../../../../shared/rpc-contract/accounts/accounts-params'
+
+type OtherUsageProvider = Exclude<ExplicitUsageRefreshProvider, 'claude' | 'codex'>
+type ExplicitUsageRefreshers = Record<OtherUsageProvider, () => Promise<unknown>>
 import { HostAccountLaunchEnvParams } from '../../../../../shared/agent-launch/startup/host-account-launch-env'
 import { withTimeout } from '../../../../../shared/concurrency/promise-timeout-fallback'
 
@@ -70,17 +73,17 @@ async function refreshExplicitProviderUsage(
             rateLimits.fetchInactiveClaudeAccountsOnOpen(false, true)
           ]
         : [
-            rateLimits.refreshCodexForTarget(state.codexTarget, true),
+            rateLimits.refreshCodexForUser(state.codexTarget),
             rateLimits.fetchInactiveCodexAccountsOnOpen()
           ]
     )
     return
   }
-  const byProvider: Record<
-    Exclude<ExplicitUsageRefreshProvider, 'claude' | 'codex'>,
-    () => Promise<unknown>
-  > = {
-    antigravity: () => rateLimits.refreshAntigravity({ allowDisabled: false }),
+  const byProvider: ExplicitUsageRefreshers = {
+    antigravity: async () => {
+      await rateLimits.refreshAntigravity({ allowDisabled: false })
+      void rateLimits.fetchInactiveAntigravityAccountsOnOpen(true).catch(() => {})
+    },
     kimi: () => rateLimits.refreshKimi(),
     grok: () => rateLimits.refreshGrok(),
     cursor: () => rateLimits.refreshCursor(),
