@@ -23,7 +23,7 @@ import {
   isStatusBarItemAvailable,
   isZcodeStatusBarItemAvailable
 } from './status-bar-agent-gating'
-import type { StatusBarController } from './use-status-bar-controller'
+import type { StatusBarController } from './status-bar-controller-types'
 
 export function StatusBarVisibilityMenu({
   controller

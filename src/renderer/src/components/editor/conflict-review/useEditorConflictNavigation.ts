@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react'
-import { useAppStore } from '@/store/index'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { getNextConflictNavigationIndex } from './ConflictComponents'
 import {
   findGitConflictBlocks,
   getGitConflictMarkerLineLength
 } from '../monaco/monaco-conflict-decorations'
+import { useAppStore } from '@/store'
 
 export type EditorConflictNavigation = {
   currentIndex: number | null
