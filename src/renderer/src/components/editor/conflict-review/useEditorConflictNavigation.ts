@@ -5,7 +5,7 @@ import {
   findGitConflictBlocks,
   getGitConflictMarkerLineLength
 } from '../monaco/monaco-conflict-decorations'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 
 export type EditorConflictNavigation = {
   currentIndex: number | null
@@ -18,7 +18,7 @@ export function useEditorConflictNavigation(): (
   content: string,
   viewStateId: string
 ) => EditorConflictNavigation | undefined {
-  const navigateTo = useAppStore((state) => state.navigateTo)
+  const navigateTo = appStoreActions.navigateTo
   const [navigationIndexByFile, setNavigationIndexByFile] = useState<Record<string, number>>({})
 
   return useCallback(
