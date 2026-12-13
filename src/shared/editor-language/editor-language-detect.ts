@@ -65,6 +65,8 @@ const EXT_TO_LANGUAGE: Record<string, string> = {
   '.zig': 'zig',
   '.odin': 'odin',
   '.go': 'go',
+  '.bsl': 'bsl',
+  '.os': 'bsl',
   '.java': 'java',
   '.kt': 'kotlin',
   '.kts': 'kotlin',

@@ -11,6 +11,7 @@ import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker'
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
 import { registerArkTsLanguage } from '../../monaco-languages/register-arkts'
 import { registerAstroLanguage } from '../../monaco-languages/register-astro'
+import { registerBslLanguage } from '../../monaco-languages/register-bsl'
 import { registerCMakeLanguage } from '../../monaco-languages/register-cmake'
 import { registerCudaLanguage } from '../../monaco-languages/register-cuda'
 import { registerDotenvLanguage } from '../../monaco-languages/register-dotenv'
@@ -112,6 +113,7 @@ runMonacoSetupSteps([
   ['Svelte language registration', () => registerSvelteLanguage(monaco)],
   ['Astro language registration', () => registerAstroLanguage(monaco)],
   ['Jinja language registration', () => registerJinjaLanguages(monaco)],
+  ['BSL language registration', () => registerBslLanguage(monaco)],
   ['Glimmer language registration', () => registerGlimmerLanguages(monaco)],
   ['CUDA language registration', () => registerCudaLanguage(monaco)],
   ['Nim language registration', () => registerNimLanguage(monaco)],
