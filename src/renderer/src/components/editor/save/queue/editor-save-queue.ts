@@ -50,6 +50,7 @@ import { createEditorSaveSlots, type EditorSaveRequest } from './editor-save-slo
 import { EditorSaveDiscardedError } from '../flush/editor-discard-epoch'
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
+import { withByteOrderMark } from '../../../../../../shared/text/byte-order-mark'
 
 // Keep debounce and settle coordination with the queue to prevent competing saves.
 export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
@@ -122,7 +123,8 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     if (
       trigger === 'autosave' &&
       hasPendingEditorBufferChange(store.getState(), fileId) &&
-      liveFile.lastKnownDiskSignature === getDiskBaselineSignature(transformedContent)
+      liveFile.lastKnownDiskSignature ===
+        getDiskBaselineSignature(withByteOrderMark(transformedContent, liveFile.utf8Bom === true))
     ) {
       return 'failed'
     }
@@ -170,10 +172,11 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         buffered
       )
     }
+    const diskContentToSave = withByteOrderMark(contentToSave, liveFile.utf8Bom === true)
     // Stamp before writing so watcher echoes cannot reload the editor’s own save.
     recordSelfWrite(
       liveFile.filePath,
-      contentToSave,
+      diskContentToSave,
       liveFile.runtimeEnvironmentId,
       connectionId || liveFile.runtimeEnvironmentId?.trim() ? SELF_WRITE_REMOTE_TTL_MS : undefined
     )
@@ -182,7 +185,7 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       writeResult = await writeEditorSave(
         fileContext,
         liveFile.filePath,
-        contentToSave,
+        diskContentToSave,
         access,
         precondition,
         // Remote host checks await; a discard during them must still prevent the write.
@@ -227,7 +230,8 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       recordViewIds,
       operation.file,
       contentToSave,
-      discarded()
+      discarded(),
+      liveFile.utf8Bom === true
     )
     if (settledViewIds.length === 0) {
       return 'written'

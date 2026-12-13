@@ -64,6 +64,7 @@ export function createOpenFileMutations(
   | 'markFileDirty'
   | 'setExternalMutation'
   | 'setLastKnownDiskSignature'
+  | 'setEditorUtf8Bom'
   | 'setTerminalArtifactGrant'
   | 'clearSelfMoveEcho'
   | 'clearUntitled'
@@ -204,6 +205,9 @@ export function createOpenFileMutations(
 
     setLastKnownDiskSignature: (fileId, signature) =>
       set((s) => updateEditorBuffer(s, fileId, { lastKnownDiskSignature: signature })),
+
+    setEditorUtf8Bom: (fileId, hasBom) =>
+      set((s) => updateEditorBuffer(s, fileId, { utf8Bom: hasBom })),
 
     // Why: never touches readOnly, which also guards transcripts and keeps dirty drafts out of sessions.
     setTerminalArtifactGrant: (fileId, grantId) =>

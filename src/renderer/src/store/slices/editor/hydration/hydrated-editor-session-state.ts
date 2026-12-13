@@ -122,6 +122,7 @@ export function buildHydratedEditorSessionState(
         ...(isReadOnly ? { readOnly: true } : {}),
         ...(isReadOnly && pf.liveTail === true ? { liveTail: true } : {}),
         lastKnownDiskSignature: isReadOnly ? undefined : pf.lastKnownDiskSignature,
+        utf8Bom: isReadOnly ? undefined : pf.utf8Bom,
         mode: 'edit'
       })
     }

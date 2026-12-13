@@ -166,6 +166,7 @@ export type EditorFilesSlice = {
   setExternalMutation: (fileId: string, mutation: 'deleted' | 'renamed' | 'changed' | null) => void
   /** `undefined` un-records a baseline a failed operation stamped provisionally. */
   setLastKnownDiskSignature: (fileId: string, signature: string | undefined) => void
+  setEditorUtf8Bom: (fileId: string, hasBom: boolean) => void
   /** Host grant for a file outside every workspace; grants lapse, so reads and saves renew them. */
   setTerminalArtifactGrant: (fileId: string, grantId: string) => void
   clearSelfMoveEcho: (fileId: string) => void

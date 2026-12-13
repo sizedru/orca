@@ -20,6 +20,7 @@ import {
   waitForEditorBaselineRestamp
 } from './editor-save-disk-precondition'
 import { noteEditorConflictReport } from '../../external-changes/editor-conflict-report-count'
+import { withByteOrderMark } from '../../../../../../shared/text/byte-order-mark'
 
 export function setModelExternalMutation(
   state: AppState,
@@ -58,10 +59,11 @@ export function settleEditorRecordAfterWrite(
   viewIds: readonly string[],
   source: OpenFile,
   content: string,
-  discarded: boolean
+  discarded: boolean,
+  utf8Bom: boolean
 ): string[] {
   const resourceKey = editorSaveResourceKey(source, store.getState())
-  const signature = getWrittenContentDiskSignature(content)
+  const signature = getWrittenContentDiskSignature(withByteOrderMark(content, utf8Bom))
   const moved: OpenFile[] = []
   store.setState((state) => {
     let next = state

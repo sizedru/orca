@@ -6,6 +6,7 @@ import type { GitStatusEntry } from '../../../../../shared/git/status/git-status
 import { ConflictBanner } from '../conflict-review/ConflictComponents'
 import { getDiffContentSignature } from '../diff/sections/diff-content-signature'
 import { useTranslate } from '@/i18n/use-translate'
+import { withByteOrderMark } from '../../../../../shared/text/byte-order-mark'
 
 const DiffViewer = lazy(() => import('../diff/monaco-view/DiffViewer'))
 
@@ -67,7 +68,9 @@ export function ChangesModeView({
     dc.modifiedUtf8DiskSignature !== undefined &&
     dc.modifiedUtf8DiskSignature === activeFile.lastKnownDiskSignature
   const modifiedContent =
-    !hasEditBuffer && isCurrentDecodedFile ? dc.modifiedContent : workingTreeContent
+    !hasEditBuffer && isCurrentDecodedFile
+      ? dc.modifiedContent
+      : withByteOrderMark(workingTreeContent, activeFile.utf8Bom === true)
   const isIdentical = !isDiffBodyPruned && dc.originalContent === modifiedContent
   // Rotate only the HEAD model after commit/pull/rebase to refresh Monaco’s retained snapshot while preserving modified-side undo.
   const headContentSignature = getDiffContentSignature(dc.originalContent)

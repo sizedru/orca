@@ -5,6 +5,10 @@ import {
   type RuntimeFileSnapshot
 } from '@/runtime/files/reads/runtime-file-range-client'
 import type { FileContent } from '../../loading/editor-panel-content-types'
+import {
+  hasByteOrderMark,
+  withoutByteOrderMark
+} from '../../../../../../shared/text/byte-order-mark'
 
 import { CSV_PAGED_PREVIEW_BYTES } from '../csv-file-limits'
 
@@ -55,5 +59,10 @@ export async function readEditorCsvFileContent(
       return { content: '', isBinary: false, csvPreview: { readArgs: args, snapshot } }
     }
   }
-  return readRuntimeFileContent(args)
+  const result = await readRuntimeFileContent(args)
+  if (result.isBinary) {
+    return result
+  }
+  const utf8Bom = hasByteOrderMark(result.content)
+  return { ...result, content: withoutByteOrderMark(result.content), utf8Bom }
 }

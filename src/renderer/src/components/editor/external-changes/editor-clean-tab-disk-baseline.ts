@@ -11,6 +11,7 @@ import {
 } from '../save/queue/editor-save-disk-precondition'
 import { setModelExternalMutation } from '../save/queue/editor-save-rebaseline'
 import { notifyEditorFileCacheStale } from '../autosave/editor-autosave'
+import { hasByteOrderMark, withByteOrderMark } from '../../../../../shared/text/byte-order-mark'
 
 /** `tab` is the pre-load snapshot, so its baseline is the version the draft was typed over. */
 function clearDraftUnlessWhitespaceOnly(
@@ -48,8 +49,13 @@ export function stampCleanTabDiskBaseline(
     if (!loadedFile) {
       return
     }
-    const diskSignature = utf8DiskSignature ?? getDiskBaselineSignature(result.content)
+    const diskSignature =
+      utf8DiskSignature ??
+      getDiskBaselineSignature(withByteOrderMark(result.content, result.utf8Bom === true))
     if (isEditorModelDirty(state, loadedFile)) {
+      if (loadedFile.utf8Bom === undefined) {
+        state.setEditorUtf8Bom(id, result.utf8Bom ?? hasByteOrderMark(result.content))
+      }
       // Unsaved model text keeps its original baseline across joining views; differing disk reads indicate external changes.
       const modelBaseline = editorModelSiblingTabs(state, loadedFile).find(
         (tab) => tab.lastKnownDiskSignature !== undefined
@@ -62,6 +68,7 @@ export function stampCleanTabDiskBaseline(
       }
       return
     }
+    state.setEditorUtf8Bom(id, result.utf8Bom ?? hasByteOrderMark(result.content))
     const moved = setEditorDiskBaseline(state, id, diskSignature)
     // Clean-model drafts are stale except Markdown trailing-whitespace differences against this exact disk version.
     clearDraftUnlessWhitespaceOnly(state, loadedFile, result.content, diskSignature)

@@ -19432,6 +19432,10 @@
           "label": "Image carousel",
           "roledescription": "carousel",
           "unavailable": "Image unavailable"
+        },
+        "diff": {
+          "utf8BomRemoved": "Encoding change: UTF-8 BOM removed",
+          "utf8BomAdded": "Encoding change: UTF-8 BOM added"
         }
       },
       "diff": {

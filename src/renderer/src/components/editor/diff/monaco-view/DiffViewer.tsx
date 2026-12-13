@@ -1,7 +1,7 @@
 import { NO_RESOURCE_EVIDENCE } from '@/lib/workspace/ownership/workspace-copy-owner'
 import { useDiffCommentView } from '../../../diff-comments/use-diff-comment-owner'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { DiffEditor, type DiffOnMount } from '@monaco-editor/react'
+import type { DiffOnMount } from '@monaco-editor/react'
 import type { IDisposable, editor } from 'monaco-editor'
 import { useAppStore } from '@/store/index'
 import {
@@ -14,7 +14,6 @@ import { useContextualCopySetup } from '../../contextual-copy/useContextualCopyS
 import { useDiffCommentDecorator } from '../../../diff-comments/useDiffCommentDecorator'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { useTranslate } from '@/i18n/use-translate'
 import { applyDiffEditorLineNumberOptions } from './diff-editor-line-number-options'
 import { isDiffComment } from '@/lib/source-control/review/comments/diff-comment-compat'
 import {
@@ -22,11 +21,8 @@ import {
   installMonacoEditorFindShortcut
 } from '../../commands/editor-shortcuts'
 import { diffEditorScrollbarOptions } from './diff-editor-scrollbar-options'
-import { LargeDiffFallback } from '../large-files/LargeDiffFallback'
-import { getLargeDiffRenderLimit } from '../../../../../../shared/source-control/diff/large-diff-render-limit'
 import { useDiffViewerLargeDiffLifecycle } from '../large-files/useDiffViewerLargeDiffLifecycle'
 import { useDiffViewerFirstChangeAutoScroll } from './useDiffViewerFirstChangeAutoScroll'
-import { getDiffViewerLargeDiffSaveAction } from '../large-files/diff-viewer-large-diff-save-action'
 import type { DiffViewerProps } from './diff-viewer-props'
 import { buildDiffEditorWhitespaceOptions } from './diff-editor-whitespace-options'
 import {
@@ -46,8 +42,14 @@ import {
   applyModelLanguage
 } from '@/lib/monaco-languages/plugin-syntax-editor-options'
 import { useMonacoTheme } from '@/lib/editor/appearance/use-monaco-theme'
-import { wholeFileDiffTintClass } from './whole-file-diff-tint'
 import { syncKeptDiffModelsOnMount } from './diff-kept-model-content-sync'
+import {
+  DiffEncodingNotice,
+  diffEncodingContent,
+  diffRenderLimit,
+  useDiffSaveWithEncoding
+} from './diff-encoding'
+import { DiffViewerSurface } from './DiffViewerSurface'
 
 export default function DiffViewer({
   modelKey,
@@ -72,7 +74,9 @@ export default function DiffViewer({
   largeDiffRenderLimit,
   largeDiffSaveContentAvailable
 }: DiffViewerProps): React.JSX.Element {
-  const t = useTranslate()
+  const diffEncoding = diffEncodingContent(originalContent, modifiedContent)
+  const { original: editorOriginalContent, modified: editorModifiedContent } = diffEncoding
+  const onSaveWithEncoding = useDiffSaveWithEncoding(onSave, diffEncoding.modifiedHasBom)
   const diffWordWrap = useAppStore((s) => s.settings?.diffWordWrap)
   const diffShowWhitespace = useAppStore((s) => s.settings?.diffShowWhitespace)
   const diffCollapseUnchangedRegions = useAppStore((s) => s.settings?.diffCollapseUnchangedRegions)
@@ -110,8 +114,8 @@ export default function DiffViewer({
   }, [modifiedEditor, language])
 
   const renderLimit = useMemo(
-    () => largeDiffRenderLimit ?? getLargeDiffRenderLimit({ originalContent, modifiedContent }),
-    [largeDiffRenderLimit, originalContent, modifiedContent]
+    () => diffRenderLimit(largeDiffRenderLimit, editorOriginalContent, editorModifiedContent),
+    [largeDiffRenderLimit, editorOriginalContent, editorModifiedContent]
   )
   const hasLineCommentAction = Boolean(worktreeId || onAddLineComment)
 
@@ -124,10 +128,22 @@ export default function DiffViewer({
   }, [scrollToDiffCommentId, diffComments, worktreeId])
 
   // A draft keeps its captured owner across a same-tab rename but saves under the file's current path.
-  const propsRef = useRef({ relativePath, language, onSave, originalContent, modifiedContent })
+  const propsRef = useRef({
+    relativePath,
+    language,
+    onSave: onSaveWithEncoding,
+    originalContent,
+    modifiedContent
+  })
   useLayoutEffect(() => {
-    propsRef.current = { relativePath, language, onSave, originalContent, modifiedContent }
-  }, [relativePath, language, onSave, originalContent, modifiedContent])
+    propsRef.current = {
+      relativePath,
+      language,
+      onSave: onSaveWithEncoding,
+      originalContent,
+      modifiedContent
+    }
+  }, [relativePath, language, onSaveWithEncoding, originalContent, modifiedContent])
   const handleCreateComment = useCallback(
     async ({
       lineNumber,
@@ -231,10 +247,10 @@ export default function DiffViewer({
     setModifiedEditor(null)
   }, [unregisterDiffEditor])
 
-  const onSaveRef = useRef(onSave)
+  const onSaveRef = useRef(onSaveWithEncoding)
   const onContentChangeRef = useRef(onContentChange)
   useLayoutEffect(() => {
-    onSaveRef.current = onSave
+    onSaveRef.current = onSaveWithEncoding
     onContentChangeRef.current = onContentChange
   })
 
@@ -400,39 +416,21 @@ export default function DiffViewer({
     <div
       className={`flex flex-col flex-1 min-h-0 ${renderLimit.limited ? '' : MONACO_CARD_INSET_CLASS}`}
     >
-      <div className="flex-1 min-h-0 relative">
-        {renderLimit.limited ? (
-          <LargeDiffFallback
-            filePath={relativePath}
-            renderLimit={renderLimit}
-            action={getDiffViewerLargeDiffSaveAction(
-              {
-                editable,
-                modifiedContent,
-                onSave,
-                saveContentAvailable: largeDiffSaveContentAvailable
-              },
-              t
-            )}
-          />
-        ) : (
-          <DiffEditor
-            height="100%"
-            className={wholeFileDiffTintClass(originalContent, modifiedContent)}
-            language={language}
-            original={originalContent}
-            modified={modifiedContent}
-            theme={monacoTheme}
-            onMount={handleMount}
-            // Tab-owned models preserve modified undo across Changes-mode HEAD rotations.
-            originalModelPath={currentDiffModelPaths.originalModelPath}
-            modifiedModelPath={currentDiffModelPaths.modifiedModelPath}
-            keepCurrentOriginalModel
-            keepCurrentModifiedModel
-            options={editorOptions}
-          />
-        )}
-      </div>
+      {diffEncoding.notice && <DiffEncodingNotice notice={diffEncoding.notice} />}
+      <DiffViewerSurface
+        relativePath={relativePath}
+        originalContent={editorOriginalContent}
+        modifiedContent={editorModifiedContent}
+        language={language}
+        monacoTheme={monacoTheme}
+        renderLimit={renderLimit}
+        editable={editable}
+        onSave={onSaveWithEncoding}
+        largeDiffSaveContentAvailable={largeDiffSaveContentAvailable}
+        onMount={handleMount}
+        modelPaths={currentDiffModelPaths}
+        editorOptions={editorOptions}
+      />
       {toastNode}
     </div>
   )

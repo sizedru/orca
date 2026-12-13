@@ -40,6 +40,7 @@ export type FileContent = {
   csvPreview?: CsvFilePreview
   content: string
   isBinary: boolean
+  utf8Bom?: boolean
   isImage?: boolean
   mimeType?: string
   fileIdentity?: string

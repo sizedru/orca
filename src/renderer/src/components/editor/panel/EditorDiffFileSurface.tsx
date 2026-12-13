@@ -7,6 +7,7 @@ import { DiffViewer, ImageDiffViewer, MarkdownPreview } from '../editor-lazy-vie
 import { ExternalFileChangeBanner } from '../external-changes/ExternalFileChangeBanner'
 import { MarkdownPreviewSizeGate } from '../markdown-preview/render-tree/MarkdownPreviewSizeGate'
 import type { useMarkdownDocuments } from '../markdown/documents/useMarkdownDocuments'
+import { withByteOrderMark } from '../../../../../shared/text/byte-order-mark'
 
 type MarkdownDocumentsController = ReturnType<typeof useMarkdownDocuments>
 
@@ -92,7 +93,10 @@ export function EditorDiffFileSurface({
     )
   }
 
-  const modifiedDiffContent = editBuffer ?? diffContent.modifiedContent
+  const modifiedDiffContent =
+    editBuffer === undefined
+      ? diffContent.modifiedContent
+      : withByteOrderMark(editBuffer, activeFile.utf8Bom === true)
   const largeDiffSaveContentAvailable = !(
     diffContent.largeDiffRenderLimit?.limited === true &&
     editBuffer === undefined &&
@@ -102,7 +106,7 @@ export function EditorDiffFileSurface({
     activeFile.externalMutation === 'changed' ? (
       <ExternalFileChangeBanner
         file={activeFile}
-        currentContent={modifiedDiffContent}
+        currentContent={editBuffer ?? diffContent.modifiedContent}
         reloadContent={reloadContent}
       />
     ) : null

@@ -2,6 +2,7 @@ import { useAppStore } from '@/store/index'
 import { getDiskBaselineSignature } from '../../../../../../shared/file-write/disk-baseline-signature'
 import { notifyEditorFileCacheStale } from '../../autosave/editor-autosave'
 import { isEditorModelDirty } from '../../save/queue/editor-save-disk-precondition'
+import { withByteOrderMark } from '../../../../../../shared/text/byte-order-mark'
 
 /** Never push clean cached text that disagrees with its current disk baseline into a live model. */
 export function isStaleCachedEditorText(fileId: string, content: string): boolean {
@@ -11,7 +12,10 @@ export function isStaleCachedEditorText(fileId: string, content: string): boolea
     return false
   }
   const baseline = file.lastKnownDiskSignature
-  return baseline !== undefined && getDiskBaselineSignature(content) !== baseline
+  return (
+    baseline !== undefined &&
+    getDiskBaselineSignature(withByteOrderMark(content, file.utf8Bom === true)) !== baseline
+  )
 }
 
 // Why keyed by baseline too: once the baseline moves, the same stale text must be able to reload again.
@@ -21,7 +25,8 @@ const requestedReloads = new Map<string, string>()
 export function requestStaleCacheReload(fileId: string, content: string): void {
   const openFiles = useAppStore.getState()?.openFiles ?? []
   const file = openFiles.find((openFile) => openFile.id === fileId)
-  const stamp = `${file?.lastKnownDiskSignature ?? ''}\n${getDiskBaselineSignature(content)}`
+  const diskContent = withByteOrderMark(content, file?.utf8Bom === true)
+  const stamp = `${file?.lastKnownDiskSignature ?? ''}\n${getDiskBaselineSignature(diskContent)}`
   if (requestedReloads.get(fileId) === stamp) {
     return
   }
