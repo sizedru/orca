@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""agy-dev for Linux server-only Orca.
+
+Install as ~/.local/bin/agy-dev (chmod 755). Orca's server-only build then runs it instead of `agy`
+for quota probes and Antigravity ACP chats.
+
+* `agy -p /usage ...` and `agy usage --output-format json` are answered from a Gemini quota file
+  synced from a Mac (default ~/.local/share/orca/gemini-quota.json, override ORCA_GEMINI_QUOTA_FILE),
+  as the usage envelope Orca parses, with windows gemini-5h and gemini-weekly.
+* Everything else (--version, acp, ...) is exec'd unchanged on the real agy.
+
+Real agy: $AGY_REAL_BIN, else the first `agy` on PATH, else ~/.local/bin/agy; any candidate that
+resolves to this script is skipped, so the shim never runs itself.
+"""
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+MAX_AGE_SECONDS = 7 * 60
+MAX_FUTURE_SKEW_SECONDS = 60
+EXPECTED_PROVIDER = 'antigravity'
+EXPECTED_ACCOUNT = 'gemini-models'
+GROUP_NAME = 'Gemini Models'
+WINDOWS = (
+    # (key in quota file, bucket id, agy window, bucket name)
+    ('fiveHour', 'gemini-5h', '5h', '5h'),
+    ('weekly', 'gemini-weekly', 'weekly', 'Weekly'),
+)
+SELF = os.path.realpath(__file__)
+
+
+class QuotaError(Exception):
+    pass
+
+
+def quota_file():
+    explicit = os.environ.get('ORCA_GEMINI_QUOTA_FILE')
+    if explicit:
+        return explicit
+    return os.path.join(os.path.expanduser('~'), '.local', 'share', 'orca', 'gemini-quota.json')
+
+
+def is_usage_request(args):
+    if len(args) >= 2 and args[0] == '-p' and args[1] == '/usage':
+        return True
+    if args and args[0] == 'usage':
+        rest = args[1:]
+        for i, arg in enumerate(rest):
+            if arg == '--output-format=json':
+                return True
+            if arg == '--output-format' and i + 1 < len(rest) and rest[i + 1] == 'json':
+                return True
+    return False
+
+
+def parse_time(value, field):
+    if not isinstance(value, str) or not value:
+        raise QuotaError(f'{field} is missing')
+    try:
+        parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except ValueError:
+        raise QuotaError(f'{field} is not an ISO-8601 time: {value!r}') from None
+    if parsed.tzinfo is None:
+        raise QuotaError(f'{field} has no time zone: {value!r}')
+    return parsed
+
+
+def read_quota(path, now):
+    try:
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        raise QuotaError(f'Gemini quota file not found: {path}') from None
+    except (OSError, ValueError) as e:
+        raise QuotaError(f'Gemini quota file is unreadable: {path}: {e}') from None
+    if not isinstance(data, dict):
+        raise QuotaError('Gemini quota file is not a JSON object')
+    if data.get('provider') != EXPECTED_PROVIDER:
+        raise QuotaError(f'Gemini quota file provider is {data.get("provider")!r}, expected {EXPECTED_PROVIDER!r}')
+    if data.get('account') != EXPECTED_ACCOUNT:
+        raise QuotaError(f'Gemini quota file account is {data.get("account")!r}, expected {EXPECTED_ACCOUNT!r}')
+    fetched_at = parse_time(data.get('fetchedAt'), 'fetchedAt')
+    if data.get('stale') is not False:
+        raise QuotaError(f'Gemini quota is marked stale by the Mac (fetchedAt {data.get("fetchedAt")})')
+    age = (now - fetched_at).total_seconds()
+    if age > MAX_AGE_SECONDS:
+        raise QuotaError(
+            f'Gemini quota is stale: fetched {int(age // 60)} min ago at {data.get("fetchedAt")} '
+            f'(limit {MAX_AGE_SECONDS // 60} min); check the sync from the Mac'
+        )
+    if age < -MAX_FUTURE_SKEW_SECONDS:
+        raise QuotaError(f'Gemini quota fetchedAt is in the future: {data.get("fetchedAt")}')
+    return data
+
+
+def bucket_for(data, key, bucket_id, window, name):
+    raw = data.get(key)
+    if not isinstance(raw, dict):
+        raise QuotaError(f'Gemini quota file has no {key} window')
+    percent = raw.get('remainingPercent')
+    if isinstance(percent, bool) or not isinstance(percent, (int, float)) or not 0 <= percent <= 100:
+        raise QuotaError(f'{key}.remainingPercent must be a number 0..100, got {percent!r}')
+    bucket = {
+        'id': bucket_id,
+        'name': name,
+        'window': window,
+        'remaining_fraction': round(percent / 100, 4),
+        'disabled': False,
+    }
+    resets_at = raw.get('resetsAt')
+    if resets_at is not None:
+        bucket['reset_time'] = parse_time(resets_at, f'{key}.resetsAt').astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
+    return bucket
+
+
+def usage_envelope(data):
+    buckets = [bucket_for(data, *window) for window in WINDOWS]
+    return {
+        'status': 'SUCCESS',
+        'command': {
+            'name': 'usage',
+            'data': {
+                'description': f'Gemini quota synced from Mac, fetched at {data["fetchedAt"]}',
+                'groups': [{'name': GROUP_NAME, 'buckets': buckets}],
+            },
+        },
+    }
+
+
+def answer_usage(now):
+    try:
+        envelope = usage_envelope(read_quota(quota_file(), now))
+    except QuotaError as e:
+        print(json.dumps({'status': 'ERROR', 'error': str(e)}), flush=True)
+        print(f'agy-dev: {e}', file=sys.stderr, flush=True)
+        return 1
+    print(json.dumps(envelope), flush=True)
+    return 0
+
+
+def is_self(path):
+    try:
+        return os.path.realpath(path) == SELF
+    except OSError:
+        return False
+
+
+def runnable(path):
+    return bool(path) and os.path.isfile(path) and os.access(path, os.X_OK) and not is_self(path)
+
+
+def find_real_agy():
+    explicit = os.environ.get('AGY_REAL_BIN')
+    if explicit:
+        if runnable(explicit):
+            return explicit
+        raise QuotaError(f'AGY_REAL_BIN={explicit} is not an executable agy (or points at agy-dev)')
+    for entry in os.environ.get('PATH', '').split(os.pathsep):
+        candidate = os.path.join(entry or '.', 'agy')
+        if runnable(candidate):
+            return candidate
+    fallback = os.path.join(os.path.expanduser('~'), '.local', 'bin', 'agy')
+    if runnable(fallback):
+        return fallback
+    raise QuotaError('real agy not found (set AGY_REAL_BIN)')
+
+
+def main(argv, now=None):
+    args = argv[1:]
+    if is_usage_request(args):
+        return answer_usage(now if now is not None else datetime.now(timezone.utc))
+    try:
+        real = find_real_agy()
+    except QuotaError as e:
+        print(f'agy-dev: {e}', file=sys.stderr)
+        return 127
+    os.execv(real, [real, *args])
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

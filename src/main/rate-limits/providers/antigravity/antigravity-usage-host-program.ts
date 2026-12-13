@@ -133,10 +133,15 @@ export async function resolveAntigravityHostProgram(options: {
   env: NodeJS.ProcessEnv
   resolveCommand?: typeof resolveCommandOnLocalPath
 }): Promise<string | null> {
-  const program = (await antigravityDevCommand(options.platform)) ?? ANTIGRAVITY_WRAPPER_COMMAND
+  const { env, platform } = options
+  const program =
+    (await antigravityDevCommand(platform, {
+      env,
+      home: resolveAntigravityHostHome(env, platform)
+    })) ?? ANTIGRAVITY_WRAPPER_COMMAND
   return (options.resolveCommand ?? resolveCommandOnLocalPath)(program, {
-    platform: options.platform,
-    env: envWithInstallDirectoriesOnPath(options.env, options.platform)
+    platform,
+    env: envWithInstallDirectoriesOnPath(env, platform)
   })
 }
 

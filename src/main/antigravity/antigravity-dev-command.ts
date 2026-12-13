@@ -12,21 +12,39 @@ async function isExecutable(path: string): Promise<boolean> {
   }
 }
 
+export type AntigravityDevCommandOptions = {
+  env?: NodeJS.ProcessEnv
+  home?: string
+  versions?: { electron?: string }
+  isExecutable?: (path: string) => boolean | Promise<boolean>
+}
+
+/** `agy-dev` shim that stands in for `agy`: on macOS for dev builds, on Linux only for server-only orcad
+ *  (where it serves Gemini quota synced from a Mac and passes every other command to the real agy). */
 export async function antigravityDevCommand(
-  platform = process.platform
+  platform: NodeJS.Platform = process.platform,
+  options: AntigravityDevCommandOptions = {}
 ): Promise<string | undefined> {
-  if (platform !== 'darwin') {
+  const versions = options.versions ?? process.versions
+  if (platform !== 'darwin' && !(platform === 'linux' && !versions.electron)) {
     return undefined
   }
+  const env = options.env ?? process.env
+  const canRun = options.isExecutable ?? isExecutable
 
-  const devRoot = process.env.ORCA_DEV_REPO_ROOT
+  const devRoot = env.ORCA_DEV_REPO_ROOT
   if (devRoot && isAbsolute(devRoot)) {
     const devCommand = join(devRoot, 'out', 'bin', ANTIGRAVITY_WRAPPER_COMMAND)
-    if (await isExecutable(devCommand)) {
+    if (await canRun(devCommand)) {
       return devCommand
     }
   }
 
-  const installedCommand = join(homedir(), '.local', 'bin', ANTIGRAVITY_WRAPPER_COMMAND)
-  return (await isExecutable(installedCommand)) ? installedCommand : undefined
+  const installedCommand = join(
+    options.home ?? homedir(),
+    '.local',
+    'bin',
+    ANTIGRAVITY_WRAPPER_COMMAND
+  )
+  return (await canRun(installedCommand)) ? installedCommand : undefined
 }
