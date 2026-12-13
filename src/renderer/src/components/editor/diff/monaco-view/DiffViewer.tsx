@@ -48,6 +48,7 @@ import {
 import { useOpenFileNewModelLineEnding } from '../../model-lifetime/buffer-text/editor-new-model-line-ending'
 import { useDiffViewerEditorOptions } from './use-diff-viewer-editor-options'
 import { diffModifiedFileText } from './diff-model-file-text'
+import { DiffEncodingNotice } from './DiffEncodingNotice'
 import { withoutByteOrderMark } from '../../../../../../shared/text/byte-order-mark'
 import { appStoreActions } from '@/store/actions'
 
@@ -389,6 +390,7 @@ export default function DiffViewer({
     <div
       className={`flex flex-col flex-1 min-h-0 ${renderLimit.limited ? '' : MONACO_CARD_INSET_CLASS}`}
     >
+      <DiffEncodingNotice original={originalContent} modified={modifiedContent} />
       <div className="flex-1 min-h-0 relative">
         {renderLimit.limited ? (
           <LargeDiffFallback

@@ -20866,6 +20866,10 @@
           "roledescription": "карусель",
           "unavailable": "Изображение недоступно"
         },
+        "diff": {
+          "utf8BomAdded": "Изменение кодировки: добавлена метка UTF-8 BOM",
+          "utf8BomRemoved": "Изменение кодировки: удалена метка UTF-8 BOM"
+        },
         "fileOwnership": {
           "remoteExternalFileUnavailable": "Внешние локальные файлы недоступны для удалённых рабочих пространств."
         }
