@@ -11,7 +11,7 @@ import {
 type TextMateTokensProvider = Monaco.languages.TokensProvider
 
 /** A vendored grammar, named by its Monaco language id. */
-export type TextMateGrammarLoader = () => Promise<LanguageRegistration>
+export type TextMateGrammarLoader = () => Promise<LanguageRegistration | LanguageRegistration[]>
 
 export type TextMateTokensProviderOptions = {
   loadGrammar: TextMateGrammarLoader
@@ -97,8 +97,13 @@ export function createTokensProvider(
 export async function createTextMateTokensProvider(
   options: TextMateTokensProviderOptions
 ): Promise<TextMateTokensProvider> {
-  const [editorCore, registration] = await Promise.all([loadEditorCore(), options.loadGrammar()])
-  await editorCore.core.loadLanguage(registration)
+  const [editorCore, loadedGrammars] = await Promise.all([loadEditorCore(), options.loadGrammar()])
+  const registrations = Array.isArray(loadedGrammars) ? loadedGrammars : [loadedGrammars]
+  const registration = registrations[0]
+  if (!registration) {
+    throw new Error('TextMate grammar loader returned no grammars')
+  }
+  await editorCore.core.loadLanguage(...registrations)
   return createTokensProvider(
     editorCore,
     editorCore.core.getLanguage(registration.name),
