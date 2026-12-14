@@ -31,6 +31,7 @@ export const TUI_AGENT_AUTO_PICK_ORDER = [
   'copilot',
   'opencode2',
   'opencode',
+  'maki',
   'mimo-code',
   'minimax-code',
   'ante',

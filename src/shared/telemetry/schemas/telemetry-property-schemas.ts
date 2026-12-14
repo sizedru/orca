@@ -18,6 +18,7 @@ export const AGENT_KIND_VALUES = [
   'autohand',
   'opencode',
   'opencode2',
+  'maki',
   'mimo-code',
   'minimax-code',
   'pi',

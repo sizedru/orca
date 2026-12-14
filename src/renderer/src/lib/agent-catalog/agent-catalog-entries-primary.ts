@@ -61,6 +61,12 @@ export function primaryAgentCatalogEntries(): AgentCatalogEntry[] {
       homepageUrl: 'https://opencode.ai/docs/cli/'
     },
     {
+      id: 'maki',
+      label: translate('auto.lib.agent.catalog.maki_label', 'Maki'),
+      cmd: 'maki',
+      homepageUrl: 'https://github.com/sizedru/maki'
+    },
+    {
       id: 'mimo-code',
       label: translate('auto.lib.agent.catalog.mimo_code_label', 'MiMo Code'),
       cmd: 'mimo',

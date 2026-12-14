@@ -32,6 +32,7 @@ const FALLBACKS: Partial<
   cursor: { 'accept-edits': 'ask', auto: 'ask' },
   kiro: { 'accept-edits': 'ask', auto: 'ask' },
   kilo: { 'accept-edits': 'ask', auto: 'ask' },
+  maki: { 'accept-edits': 'ask', auto: 'ask' },
   'mimo-code': { 'accept-edits': 'ask', auto: 'ask' },
   gemini: { 'accept-edits': 'ask', auto: 'ask' },
   cline: { 'accept-edits': 'ask', auto: 'ask' },
@@ -57,7 +58,7 @@ describe('savedChatPermissionMode', () => {
       }
     }
 
-    expect(agentsWithModes).toHaveLength(24)
+    expect(agentsWithModes).toHaveLength(25)
     expect(agentsWithoutModes).toEqual(['pi', 'aug'])
   })
 })

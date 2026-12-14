@@ -12,6 +12,7 @@ export const SKILLS_CLI_AGENT_KEY_BY_TUI_AGENT = {
   autohand: 'autohand-code',
   opencode: 'opencode',
   opencode2: 'opencode',
+  maki: null,
   'mimo-code': null,
   // Why: the community skills CLI has no MiniMax Code target key yet.
   'minimax-code': null,

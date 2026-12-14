@@ -7,6 +7,7 @@ export type TuiAgent =
   | 'autohand'
   | 'opencode'
   | 'opencode2' // OpenCode 2 beta
+  | 'maki'
   | 'mimo-code'
   | 'minimax-code' // MiniMax Code
   | 'pi' // Pi (pi.dev)

@@ -48,6 +48,7 @@ export const NATIVE_CHAT_AGENTS = [
   'goose',
   'aug',
   'kilo',
+  'maki',
   'mimo-code',
   'gemini',
   'droid',
@@ -87,6 +88,7 @@ const AGENT_CHAT_PERMISSION_MODES_BY_AGENT: Record<
   // Auggie asks none unless its own tool permissions say so, as in its terminal.
   aug: null,
   kilo: ACP_CHAT_PERMISSION_MODES,
+  maki: ACP_CHAT_PERMISSION_MODES,
   'mimo-code': ACP_CHAT_PERMISSION_MODES,
   gemini: ACP_CHAT_PERMISSION_MODES,
   // Qwen's own modes: Auto Edit approves edits, and Auto has a model approve what is safe.

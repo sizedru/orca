@@ -17,6 +17,7 @@ export const TUI_AGENT_DISPLAY_NAMES: Record<TuiAgent, string> = {
   autohand: 'Autohand Code',
   opencode: 'OpenCode',
   opencode2: 'OpenCode 2',
+  maki: 'Maki',
   'mimo-code': 'MiMo Code',
   'minimax-code': 'MiniMax Code',
   pi: 'Pi',

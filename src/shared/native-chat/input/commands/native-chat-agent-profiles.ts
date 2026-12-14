@@ -122,6 +122,7 @@ const NATIVE_CHAT_AGENT_PROFILES: Record<NativeChatAgent, NativeChatAgentProfile
   goose: null,
   // Orca knows no skill folders of theirs; their sessions report what they load as commands.
   kilo: null,
+  maki: null,
   'mimo-code': null,
   // OMP expands `/skill:<name>` from its own roots, `.agents/skills`, and project folders of
   // Claude, Codex, and OpenCode; once a session reports commands, that list stays authoritative.
