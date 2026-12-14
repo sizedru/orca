@@ -127,10 +127,13 @@ export class AcpContextTimeline {
     update: SessionUpdate | undefined,
     usage: AgentSessionContextUsage | undefined,
     at: number,
-    join: ProviderTimelineJoin
+    join: ProviderTimelineJoin,
+    reportsSessionCost?: true
   ): ProviderTimelineEvent[] {
     const windowUpdate =
-      update?.sessionUpdate === 'usage_update' ? acpWindowUsage(update, at) : undefined
+      update?.sessionUpdate === 'usage_update'
+        ? acpWindowUsage(update, at, reportsSessionCost)
+        : undefined
     const next = usage && windowUpdate ? { ...usage, ...windowUpdate } : (windowUpdate ?? usage)
     if (!next) {
       return []
@@ -164,10 +167,15 @@ export class AcpContextTimeline {
   }
 }
 
-export function acpWindowUsage(update: UsageUpdate, at: number): AgentSessionContextUsage {
-  const cost = update.cost
-    ? AgentSessionCostSchema.safeParse({ ...update.cost, capturedAt: at })
-    : undefined
+export function acpWindowUsage(
+  update: UsageUpdate,
+  at: number,
+  reportsSessionCost?: true
+): AgentSessionContextUsage {
+  const cost =
+    reportsSessionCost && update.cost
+      ? AgentSessionCostSchema.safeParse({ ...update.cost, capturedAt: at })
+      : undefined
   return {
     ...(update.size > 0 ? { window: { tokens: update.size, capturedAt: at } } : {}),
     ...(cost?.success ? { cost: cost.data } : {}),
@@ -192,4 +200,17 @@ function windowUsage(
   usage: AgentSessionContextUsage | undefined
 ): AgentSessionContextUsage | undefined {
   return usage?.window ? { window: usage.window } : undefined
+}
+
+/** The usage_update case of acpSessionUpdate, kept here to leave that switch under its line budget. */
+export function acpUsageUpdateEvents(
+  context: { usage?: AcpContextTimeline; dialect: AcpDialect },
+  update: UsageUpdate,
+  at: number,
+  join: { join: ProviderTimelineJoin }
+): ProviderTimelineEvent[] {
+  const usage = acpWindowUsage(update, at, context.dialect.reportsSessionCost)
+  return context.usage
+    ? context.usage.update(usage, join.join)
+    : [{ type: 'context.usage', usage, ...join }]
 }

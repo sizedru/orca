@@ -13,10 +13,12 @@ export const TURN_MARKERS = `SELECT payload_json FROM journal_items INDEXED BY j
   WHERE session_id=? AND epoch=? AND hidden=0 AND turn_marker=1`
 export const NEWEST_TURN_FIRST = 'ORDER BY sequence DESC, ordinal DESC'
 
-/** Walks back to the newest clear, stopping early once older rows can no longer change any fact. */
+/** Walks back to the newest clear, stopping early once older rows can no longer change any fact.
+ * Cost is only tracked for agents that report it, so other sessions keep the used/window early-break. */
 export function readContextUsage(
   db: Database.Database,
-  prefix: JournalPrefix
+  prefix: JournalPrefix,
+  includeCost = false
 ): AgentSessionContextUsage {
   const turns: AgentJournalRenderItem[] = []
   let used: number | null = null
@@ -27,8 +29,7 @@ export function readContextUsage(
     const item = readJournalStoredItem(db, prefix, row.payload_json)
     if (
       used !== null &&
-      cost !== null &&
-      item.sequence < cost &&
+      (!includeCost || (cost !== null && item.sequence < cost)) &&
       ((usedPercentageOnly && item.sequence < used) ||
         (window !== null && item.sequence < Math.min(used, window)))
     ) {

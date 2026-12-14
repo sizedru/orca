@@ -104,17 +104,18 @@ export function NativeChatContextUsageRing({
   const { filled, critical, tokens } = contextUsageRingReadout(usage)
   const percent = usage.percentage === null ? null : String(Math.round(usage.percentage * 10) / 10)
   const costText = usage.cost ? formatSessionCost(usage.cost, intlLocale) : null
-  const label = tokens
-    ? t(
-        'components.native-chat.contextUsage.label',
-        'Context {{used}} of {{window}} tokens, {{percent}}% used',
-        { ...tokens, percent: percent ?? '' }
-      )
-    : percent !== null
-      ? t('components.native-chat.contextUsage.percentLabel', 'Context {{percent}}% used', {
-          percent
-        })
-      : t('components.native-chat.contextUsage.title', 'Context')
+  const label =
+    tokens && percent !== null
+      ? t(
+          'components.native-chat.contextUsage.label',
+          'Context {{used}} of {{window}} tokens, {{percent}}% used',
+          { ...tokens, percent }
+        )
+      : percent !== null
+        ? t('components.native-chat.contextUsage.percentLabel', 'Context {{percent}}% used', {
+            percent
+          })
+        : t('components.native-chat.contextUsage.title', 'Context')
   const costLabel = costText
     ? t('components.native-chat.contextUsage.costLabel', 'Session cost {{cost}}', {
         cost: costText
@@ -146,10 +147,13 @@ export function NativeChatContextUsageRing({
             type="button"
             aria-label={costLabel ? `${label}; ${costLabel}` : label}
             aria-expanded={open}
-            data-native-chat-context-usage={usage.percentage}
+            data-native-chat-context-usage={usage.percentage ?? 'unknown'}
             data-native-chat-context-usage-estimated={usage.estimated ? 'true' : undefined}
             className={cn(
-              'flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11',
+              'flex h-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring',
+              costText
+                ? 'min-w-7 gap-1 px-1.5 pointer-coarse:h-11 pointer-coarse:min-w-11'
+                : 'size-7 pointer-coarse:size-11',
               critical && 'text-destructive'
             )}
             // A read-only readout: clicking it must not pull focus out of the composer.
@@ -188,6 +192,12 @@ export function NativeChatContextUsageRing({
                 strokeDashoffset={RING_CIRCUMFERENCE * (1 - filled / 100)}
               />
             </svg>
+            {costText ? (
+              // The button's aria-label already carries the cost, so hide the visual text from AT.
+              <span aria-hidden="true" className="text-xs tabular-nums">
+                {costText}
+              </span>
+            ) : null}
           </button>
         </PopoverTrigger>
         <PopoverContent
@@ -207,13 +217,17 @@ export function NativeChatContextUsageRing({
               </span>
               <span className="tabular-nums text-muted-foreground">
                 {tokens
-                  ? `${tokens.used}/${tokens.window} (${percent}%)`
+                  ? percent !== null
+                    ? `${tokens.used}/${tokens.window} (${percent}%)`
+                    : `${tokens.used}/${tokens.window}`
                   : percent !== null
                     ? `${percent}%`
                     : '—'}
               </span>
             </div>
-            <Progress value={filled} aria-label={label} className="mt-2 h-1.5" />
+            {usage.percentage !== null ? (
+              <Progress value={filled} aria-label={label} className="mt-2 h-1.5" />
+            ) : null}
             {costText ? (
               <div className="mt-3 flex items-baseline justify-between gap-3 text-xs">
                 <span className="text-muted-foreground">
@@ -245,14 +259,6 @@ export function NativeChatContextUsageRing({
           </div>
         </PopoverContent>
       </Popover>
-      {costText ? (
-        <span
-          className="ml-1 self-center text-xs tabular-nums text-muted-foreground"
-          title={costLabel ?? costText}
-        >
-          {costText}
-        </span>
-      ) : null}
     </div>
   )
 }

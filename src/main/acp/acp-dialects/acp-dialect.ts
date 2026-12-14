@@ -219,6 +219,8 @@ export type AcpListedChatModel = {
 
 /** Hooks interpret extensions; lifecycle and row identity stay shared. */
 export type AcpDialect = {
+  /** The agent reports cumulative session cost in usage_update; others are left untouched. */
+  reportsSessionCost?: true
   /** Named message chunks carry complete text, including provider revisions. */
   messageSnapshots?: true
   /** The session steering extension can join a prompt without cancelling it. */

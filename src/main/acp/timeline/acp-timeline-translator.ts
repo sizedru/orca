@@ -217,7 +217,13 @@ export class AcpTimelineTranslator {
     const markedReplay =
       (envelope.success && envelope.data._meta?.isReplay === true) || extension?.replay === true
     if (markedReplay || (extension?.replay === undefined && loading)) {
-      return this.context.history(update, extension?.usage, at, { thread: this.options.sessionId })
+      return this.context.history(
+        update,
+        extension?.usage,
+        at,
+        { thread: this.options.sessionId },
+        this.dialect.reportsSessionCost
+      )
     }
     this.beforeUpdate?.(this.ownership.messages.ownedBySettledTurn(update) ? undefined : update)
     const opens =

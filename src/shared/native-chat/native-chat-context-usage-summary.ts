@@ -77,21 +77,31 @@ export function keyContextUsageRows(
   })
 }
 
-/** `$1.23`, or `1,23 €` by locale; an unknown currency code falls back to `12.34 XYZ`. */
+/** `$1.23`, or `1,23 €` by locale; an unknown currency code falls back to `12.34 XYZ`.
+ * Keeps the currency's own minor digits (KWD shows 3), widened to 4 for amounts under 1. */
 export function formatSessionCost(cost: AgentSessionCost, locale?: string): string {
-  const amount = Math.max(0, cost.amount)
+  const amount = Number.isFinite(cost.amount) ? Math.max(0, cost.amount) : 0
   if (!/^[A-Z]{3}$/.test(cost.currency)) {
-    return `${amount} ${cost.currency}`
+    return `${roundCostAmount(amount)} ${cost.currency}`
   }
   try {
+    const currencyDigits = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: cost.currency
+    }).resolvedOptions().maximumFractionDigits
     return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: cost.currency,
-      maximumFractionDigits: amount < 1 ? 4 : 2
+      maximumFractionDigits: Math.max(currencyDigits ?? 2, amount < 1 ? 4 : 2)
     }).format(amount)
   } catch {
-    return `${amount} ${cost.currency}`
+    return `${roundCostAmount(amount)} ${cost.currency}`
   }
+}
+
+/** Rounds to micro-units so a raw float never leaks into the label (`0.30000000000000004`). */
+function roundCostAmount(amount: number): string {
+  return String(Math.round(amount * 1e6) / 1e6)
 }
 
 /** `18.6k`, `981.4k`, `1M`: capital M, since a lowercase one reads as minutes. */

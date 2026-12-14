@@ -2,7 +2,7 @@ import type {
   ProviderTimelineEvent,
   ProviderTimelineJoin
 } from '../../native-chat/agent-session-timeline/provider-timeline-event'
-import { acpWindowUsage, type AcpContextTimeline } from './acp-context-usage'
+import { acpUsageUpdateEvents, type AcpContextTimeline } from './acp-context-usage'
 import type { AcpDialect, AcpDialectNotification } from '../acp-dialects/acp-dialect'
 import type { AcpBackgroundTaskTimeline } from './acp-background-task-timeline'
 import type { AcpIdleWork } from './acp-idle-work'
@@ -295,9 +295,7 @@ export function acpSessionUpdate(
       ]
     }
     case 'usage_update':
-      return context.usage
-        ? context.usage.update(acpWindowUsage(update, at), join.join)
-        : [{ type: 'context.usage', usage: acpWindowUsage(update, at), ...join }]
+      return acpUsageUpdateEvents(context, update, at, join)
     case 'available_commands_update':
     case 'current_mode_update':
     case 'config_option_update':
