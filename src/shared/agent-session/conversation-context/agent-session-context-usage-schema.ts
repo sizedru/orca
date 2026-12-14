@@ -23,6 +23,14 @@ const TokenUsage = lazyZodSchema(() =>
   })
 )
 
+export const AgentSessionCostSchema = lazyZodSchema(() =>
+  z.object({
+    amount: z.number().finite().nonnegative(),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    capturedAt: CapturedAt
+  })
+)
+
 const Used = lazyZodSchema(() =>
   z.discriminatedUnion('kind', [
     z.object({
@@ -56,7 +64,8 @@ const Used = lazyZodSchema(() =>
 export const AgentSessionContextUsageSchema = lazyZodSchema(() =>
   z.object({
     window: z.object({ tokens: WindowTokens, capturedAt: CapturedAt }).optional(),
-    used: Used.optional()
+    used: Used.optional(),
+    cost: AgentSessionCostSchema.optional()
   })
 )
 

@@ -23813,7 +23813,9 @@
         "percentLabel": "已使用 {{percent}}% 的上下文",
         "title": "上下文",
         "estimated": "根據上一次回應的估算值。",
-        "deferredNote": "按需載入，不計入已用總量。"
+        "deferredNote": "按需載入，不計入已用總量。",
+        "costTitle": "工作階段費用",
+        "costLabel": "工作階段費用：{{cost}}"
       },
       "contextMenu": {
         "copyOrcaSessionId": "複製 Orca 工作階段 ID",

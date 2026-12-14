@@ -23810,7 +23810,9 @@
         "percentLabel": "Kontext zu {{percent}} % genutzt",
         "title": "Kontext",
         "estimated": "Anhand der letzten Antwort geschätzt.",
-        "deferredNote": "Bei Bedarf geladen. Nicht in der Nutzung enthalten."
+        "deferredNote": "Bei Bedarf geladen. Nicht in der Nutzung enthalten.",
+        "costTitle": "Sitzungskosten",
+        "costLabel": "Sitzungskosten {{cost}}"
       },
       "contextMenu": {
         "copyOrcaSessionId": "Orca-Sitzungs-ID kopieren",

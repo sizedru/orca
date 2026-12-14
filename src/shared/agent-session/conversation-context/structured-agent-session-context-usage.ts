@@ -3,6 +3,7 @@
 import {
   contextTokensFromUsage,
   type AgentSessionContextUsage,
+  type AgentSessionCost,
   type AgentSessionContextUsageCategory,
   type AgentSessionContextUsed,
   type AgentSessionContextWindow
@@ -20,7 +21,8 @@ export type StructuredAgentContextUsage = {
   usedTokens: number | null
   windowTokens: number | null
   /** Rounded and unclamped, so an over-limit session reads above 100. */
-  percentage: number
+  percentage: number | null
+  cost?: AgentSessionCost
   /** True when the count comes from the last response rather than a report. */
   estimated: boolean
   /** The provider's breakdown; empty for an estimate. */
@@ -36,9 +38,13 @@ export function latestStructuredAgentContextFacts(
 ): AgentSessionContextUsage {
   let used: { sequence: number; fact: AgentSessionContextUsed } | null = null
   let window: { sequence: number; fact: AgentSessionContextWindow } | null = null
+  let cost: { sequence: number; fact: AgentSessionCost } | null = null
   for (const item of items) {
     if (isAgentSessionContextClear(item.body) && item.sequence > minimumSequence) {
       minimumSequence = item.sequence
+      if (cost && cost.sequence <= minimumSequence) {
+        cost = null
+      }
       if (used && used.sequence <= minimumSequence) {
         used = null
       }
@@ -50,6 +56,9 @@ export function latestStructuredAgentContextFacts(
       continue
     }
     const facts = readAgentJournalTurn(item.body)?.contextUsage
+    if (facts?.cost && (cost === null || item.sequence >= cost.sequence)) {
+      cost = { sequence: item.sequence, fact: facts.cost }
+    }
     if (facts?.used && (used === null || item.sequence >= used.sequence)) {
       used = { sequence: item.sequence, fact: facts.used }
     }
@@ -57,7 +66,11 @@ export function latestStructuredAgentContextFacts(
       window = { sequence: item.sequence, fact: facts.window }
     }
   }
-  return { ...(used ? { used: used.fact } : {}), ...(window ? { window: window.fact } : {}) }
+  return {
+    ...(used ? { used: used.fact } : {}),
+    ...(window ? { window: window.fact } : {}),
+    ...(cost ? { cost: cost.fact } : {})
+  }
 }
 
 /** Loaded rows reach the live head and outrank wholeJournal; use the host answer only for missing parts from older rows. */
@@ -109,7 +122,12 @@ function mergeLiveContextUsage(
     live.window && (!persisted.window || live.window.capturedAt >= persisted.window.capturedAt)
       ? live.window
       : persisted.window
+  const cost =
+    live.cost && (!persisted.cost || live.cost.capturedAt >= persisted.cost.capturedAt)
+      ? live.cost
+      : persisted.cost
   return {
+    ...(cost ? { cost } : {}),
     ...(used ? { used } : {}),
     ...(window ? { window } : {})
   }
@@ -117,10 +135,13 @@ function mergeLiveContextUsage(
 
 function summarizeStructuredAgentContextFacts({
   used: fact,
-  window
+  window,
+  cost
 }: AgentSessionContextUsage): StructuredAgentContextUsage | null {
+  const costFact = cost ? { cost } : {}
   if (fact?.kind === 'report') {
     return {
+      ...costFact,
       usedTokens: fact.usedTokens,
       windowTokens: fact.windowTokens,
       percentage: fact.percentage,
@@ -130,6 +151,7 @@ function summarizeStructuredAgentContextFacts({
   }
   if (fact?.kind === 'percentage') {
     return {
+      ...costFact,
       usedTokens: null,
       windowTokens: null,
       percentage: Math.round(fact.percentage),
@@ -137,16 +159,21 @@ function summarizeStructuredAgentContextFacts({
       categories: []
     }
   }
-  // `unknown`, or a kind a newer host writes that this client cannot measure.
-  if (fact?.kind !== 'estimate') {
-    return null
-  }
-  // The writer holds estimates back across a model change, so the newest window is this model's.
-  if (!window) {
-    return null
+  if (fact?.kind !== 'estimate' || !window) {
+    return cost
+      ? {
+          cost,
+          usedTokens: null,
+          windowTokens: null,
+          percentage: null,
+          estimated: false,
+          categories: []
+        }
+      : null
   }
   const usedTokens = contextTokensFromUsage(fact.usage)
   return {
+    ...costFact,
     usedTokens,
     windowTokens: window.tokens,
     percentage: Math.round((usedTokens / window.tokens) * 100),

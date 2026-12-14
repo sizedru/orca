@@ -22789,7 +22789,9 @@
         "percentLabel": "컨텍스트 {{percent}}% 사용",
         "title": "컨텍스트",
         "estimated": "마지막 응답 기준 추정치입니다.",
-        "deferredNote": "필요할 때 불러옵니다. 사용량에 포함되지 않습니다."
+        "deferredNote": "필요할 때 불러옵니다. 사용량에 포함되지 않습니다.",
+        "costTitle": "세션 비용",
+        "costLabel": "세션 비용: {{cost}}"
       },
       "dismissDeliveryNotice": "닫기",
       "editDeliveryNotice": "편집",

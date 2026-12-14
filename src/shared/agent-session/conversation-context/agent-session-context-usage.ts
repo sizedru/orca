@@ -59,7 +59,11 @@ export type AgentSessionContextUsed =
   | { kind: 'unknown'; capturedAt: number }
 
 /** Context facts on a turn row. An absent part says nothing. */
+export type AgentSessionCost = { amount: number; currency: string; capturedAt: number }
+
 export type AgentSessionContextUsage = {
+  /** Cumulative provider cost for the session, independent of the context window. */
+  cost?: AgentSessionCost
   window?: AgentSessionContextWindow
   used?: AgentSessionContextUsed
 }
@@ -126,7 +130,9 @@ export function sameAgentSessionContextUsage(
   return (
     left.window?.tokens === right.window?.tokens &&
     left.window?.capturedAt === right.window?.capturedAt &&
-    sameContextUsed(left.used, right.used, true)
+    sameContextUsed(left.used, right.used, true) &&
+    sameCost(left.cost, right.cost) &&
+    left.cost?.capturedAt === right.cost?.capturedAt
   )
 }
 
@@ -142,6 +148,12 @@ export function sameAgentSessionContextUsageFacts(
     return false
   }
   return (
-    left.window?.tokens === right.window?.tokens && sameContextUsed(left.used, right.used, false)
+    left.window?.tokens === right.window?.tokens &&
+    sameContextUsed(left.used, right.used, false) &&
+    sameCost(left.cost, right.cost)
   )
+}
+
+function sameCost(left?: AgentSessionCost, right?: AgentSessionCost): boolean {
+  return left?.amount === right?.amount && left?.currency === right?.currency
 }

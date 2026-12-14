@@ -22789,7 +22789,9 @@
         "percentLabel": "コンテキストを {{percent}}% 使用",
         "title": "コンテキスト",
         "estimated": "最後の応答から推定。",
-        "deferredNote": "必要時に読み込まれます。使用量には含まれません。"
+        "deferredNote": "必要時に読み込まれます。使用量には含まれません。",
+        "costTitle": "セッションの料金",
+        "costLabel": "セッションの料金: {{cost}}"
       },
       "dismissDeliveryNotice": "閉じる",
       "editDeliveryNotice": "編集",

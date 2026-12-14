@@ -1,3 +1,4 @@
+import type { AgentSessionCost } from '../agent-session/conversation-context/agent-session-context-usage'
 import type { AgentSessionCompactionTokens } from '../agent-session/conversation-context/agent-session-compaction'
 import type { StructuredAgentContextUsage } from '../agent-session/conversation-context/structured-agent-session-context-usage'
 
@@ -6,7 +7,8 @@ export type NativeChatContextUsageSummary = {
   /** Null, with the window, when the provider states only a percentage. */
   usedTokens: number | null
   windowTokens: number | null
-  percentage: number
+  percentage: number | null
+  cost?: AgentSessionCost
   estimated: boolean
   /** Largest first, as a share of the window; empty rows are dropped, and deferred rows sit outside the used total. */
   rows: readonly { name: string; tokens: number; percentage: number; deferred?: true }[]
@@ -22,9 +24,10 @@ export function contextUsageRingReadout(usage: NativeChatContextUsageSummary): {
   /** Null when the provider states only a percentage. */
   tokens: { used: string; window: string } | null
 } {
+  const percentage = usage.percentage ?? 0
   return {
-    filled: Math.min(Math.max(usage.percentage, 0), 100),
-    critical: usage.percentage >= CRITICAL_PERCENTAGE,
+    filled: Math.min(Math.max(percentage, 0), 100),
+    critical: percentage >= CRITICAL_PERCENTAGE,
     tokens:
       usage.usedTokens === null || usage.windowTokens === null
         ? null
@@ -45,6 +48,7 @@ export function summarizeContextUsage(
   usage: StructuredAgentContextUsage
 ): NativeChatContextUsageSummary {
   return {
+    ...(usage.cost ? { cost: usage.cost } : {}),
     usedTokens: usage.usedTokens,
     windowTokens: usage.windowTokens,
     percentage: usage.percentage,
@@ -71,6 +75,23 @@ export function keyContextUsageRows(
     seen.set(row.name, repeat + 1)
     return { key: `${repeat}:${row.name}`, row }
   })
+}
+
+/** `$1.23`, or `1,23 €` by locale; an unknown currency code falls back to `12.34 XYZ`. */
+export function formatSessionCost(cost: AgentSessionCost, locale?: string): string {
+  const amount = Math.max(0, cost.amount)
+  if (!/^[A-Z]{3}$/.test(cost.currency)) {
+    return `${amount} ${cost.currency}`
+  }
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: cost.currency,
+      maximumFractionDigits: amount < 1 ? 4 : 2
+    }).format(amount)
+  } catch {
+    return `${amount} ${cost.currency}`
+  }
 }
 
 /** `18.6k`, `981.4k`, `1M`: capital M, since a lowercase one reads as minutes. */

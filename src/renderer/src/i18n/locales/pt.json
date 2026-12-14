@@ -25040,7 +25040,9 @@
         "percentLabel": "Contexto: {{percent}}% usado",
         "title": "Contexto",
         "estimated": "Estimado a partir da última resposta.",
-        "deferredNote": "Carregado sob demanda. Não conta no total usado."
+        "deferredNote": "Carregado sob demanda. Não conta no total usado.",
+        "costTitle": "Custo da sessão",
+        "costLabel": "Custo da sessão: {{cost}}"
       },
       "contextMenu": {
         "copyOrcaSessionId": "Copiar ID de sessão do Orca",

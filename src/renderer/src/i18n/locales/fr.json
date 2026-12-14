@@ -23679,7 +23679,9 @@
         "percentLabel": "Contexte utilisé à {{percent}} %",
         "title": "Contexte",
         "estimated": "Estimation basée sur la dernière réponse.",
-        "deferredNote": "Chargé à la demande. Non compté dans le total utilisé."
+        "deferredNote": "Chargé à la demande. Non compté dans le total utilisé.",
+        "costTitle": "Coût de la session",
+        "costLabel": "Coût de la session : {{cost}}"
       },
       "dismissDeliveryNotice": "Ignorer",
       "editDeliveryNotice": "Modifier",

@@ -24649,7 +24649,9 @@
         "title": "Контекст",
         "estimated": "Оценка по последнему ответу.",
         "deferredNote": "Загружается по запросу. Не входит в использованный объём.",
-        "percentLabel": "Использовано {{percent}}% контекста"
+        "percentLabel": "Использовано {{percent}}% контекста",
+        "costTitle": "Стоимость сессии",
+        "costLabel": "Стоимость сессии: {{cost}}"
       },
       "contextMenu": {
         "copyOrcaSessionId": "Копировать ID сессии Orca",

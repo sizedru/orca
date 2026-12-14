@@ -34,7 +34,7 @@ export type MobileNativeChatContext = {
 export function mobileNativeChatContextNearLimit(
   usage: NativeChatContextUsageSummary | null
 ): boolean {
-  return usage !== null && usage.percentage >= NEAR_LIMIT_PERCENTAGE
+  return usage?.percentage != null && usage.percentage >= NEAR_LIMIT_PERCENTAGE
 }
 
 function contextTint(percentage: number, colors: MobilePalette): string {
@@ -53,7 +53,7 @@ export const MobileNativeChatContextLimitLine = memo(function MobileNativeChatCo
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  if (!usage || !mobileNativeChatContextNearLimit(usage)) {
+  if (!usage || usage.percentage === null || !mobileNativeChatContextNearLimit(usage)) {
     return null
   }
   const { filled } = contextUsageRingReadout(usage)
@@ -117,7 +117,7 @@ export function MobileNativeChatContextSection({
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  if (!usage) {
+  if (!usage || usage.percentage === null) {
     return null
   }
   const { filled } = contextUsageRingReadout(usage)

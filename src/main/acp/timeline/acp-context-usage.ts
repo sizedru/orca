@@ -9,6 +9,7 @@ import type {
 } from '../../native-chat/agent-session-timeline/provider-timeline-event'
 
 import type { AcpDialect, AcpDialectNotification } from '../acp-dialects/acp-dialect'
+import { AgentSessionCostSchema } from '../../../shared/agent-session/conversation-context/agent-session-context-usage-schema'
 import type { SessionUpdate, UsageUpdate } from '../generated/acp-protocol.generated'
 
 export class AcpContextTimeline {
@@ -103,10 +104,11 @@ export class AcpContextTimeline {
     const validWindow = usage.window && usage.window.tokens > 0 ? usage.window : undefined
     this.window = validWindow ?? this.window
     const merged: AgentSessionContextUsage = {
+      ...(usage.cost ? { cost: usage.cost } : {}),
       ...(usage.used ? { used: usage.used } : {}),
       ...(this.window ? { window: this.window } : {})
     }
-    if (!merged.used && !merged.window) {
+    if (!merged.used && !merged.window && !merged.cost) {
       return []
     }
     if (
@@ -136,10 +138,11 @@ export class AcpContextTimeline {
     const validWindow = next.window && next.window.tokens > 0 ? next.window : undefined
     this.window = validWindow ?? this.window
     const sanitized: AgentSessionContextUsage = {
+      ...(next.cost ? { cost: next.cost } : {}),
       ...(next.used ? { used: next.used } : {}),
       ...(this.window ? { window: this.window } : {})
     }
-    if (!sanitized.used && !sanitized.window) {
+    if (!sanitized.used && !sanitized.window && !sanitized.cost) {
       return []
     }
     if (this.loading) {
@@ -162,8 +165,12 @@ export class AcpContextTimeline {
 }
 
 export function acpWindowUsage(update: UsageUpdate, at: number): AgentSessionContextUsage {
+  const cost = update.cost
+    ? AgentSessionCostSchema.safeParse({ ...update.cost, capturedAt: at })
+    : undefined
   return {
-    window: { tokens: update.size, capturedAt: at },
+    ...(update.size > 0 ? { window: { tokens: update.size, capturedAt: at } } : {}),
+    ...(cost?.success ? { cost: cost.data } : {}),
     used: acpUsedEstimate(update.used, at)
   }
 }

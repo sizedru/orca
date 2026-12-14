@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
-import { useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {
   contextUsageRingReadout,
   formatContextTokenCount,
+  formatSessionCost,
   keyContextUsageRows,
   type NativeChatContextUsageSummary
 } from '../../../../../shared/native-chat/native-chat-context-usage-summary'
@@ -99,17 +100,26 @@ export function NativeChatContextUsageRing({
   usage: NativeChatContextUsageSummary
 }): React.JSX.Element {
   const t = useTranslate()
+  const intlLocale = useIntlLocale()
   const { filled, critical, tokens } = contextUsageRingReadout(usage)
-  const percent = String(Math.round(usage.percentage * 10) / 10)
+  const percent = usage.percentage === null ? null : String(Math.round(usage.percentage * 10) / 10)
+  const costText = usage.cost ? formatSessionCost(usage.cost, intlLocale) : null
   const label = tokens
     ? t(
         'components.native-chat.contextUsage.label',
         'Context {{used}} of {{window}} tokens, {{percent}}% used',
-        { ...tokens, percent }
+        { ...tokens, percent: percent ?? '' }
       )
-    : t('components.native-chat.contextUsage.percentLabel', 'Context {{percent}}% used', {
-        percent
+    : percent !== null
+      ? t('components.native-chat.contextUsage.percentLabel', 'Context {{percent}}% used', {
+          percent
+        })
+      : t('components.native-chat.contextUsage.title', 'Context')
+  const costLabel = costText
+    ? t('components.native-chat.contextUsage.costLabel', 'Session cost {{cost}}', {
+        cost: costText
       })
+    : null
   const { open, setOpen, setOpenAfterHover } = useContextCardOpen()
   const rows = keyContextUsageRows(usage.rows)
   const counted = rows.filter(({ row }) => !row.deferred)
@@ -134,7 +144,7 @@ export function NativeChatContextUsageRing({
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label={label}
+            aria-label={costLabel ? `${label}; ${costLabel}` : label}
             aria-expanded={open}
             data-native-chat-context-usage={usage.percentage}
             data-native-chat-context-usage-estimated={usage.estimated ? 'true' : undefined}
@@ -196,10 +206,22 @@ export function NativeChatContextUsageRing({
                 {t('components.native-chat.contextUsage.title', 'Context')}
               </span>
               <span className="tabular-nums text-muted-foreground">
-                {tokens ? `${tokens.used}/${tokens.window} (${percent}%)` : `${percent}%`}
+                {tokens
+                  ? `${tokens.used}/${tokens.window} (${percent}%)`
+                  : percent !== null
+                    ? `${percent}%`
+                    : '—'}
               </span>
             </div>
             <Progress value={filled} aria-label={label} className="mt-2 h-1.5" />
+            {costText ? (
+              <div className="mt-3 flex items-baseline justify-between gap-3 text-xs">
+                <span className="text-muted-foreground">
+                  {t('components.native-chat.contextUsage.costTitle', 'Session cost')}
+                </span>
+                <span className="tabular-nums text-foreground">{costText}</span>
+              </div>
+            ) : null}
             {counted.length > 0 ? <ContextUsageRowList rows={counted} className="mt-3" /> : null}
             {deferred.length > 0 ? (
               <div className="mt-3 border-t border-border pt-3">
@@ -223,6 +245,14 @@ export function NativeChatContextUsageRing({
           </div>
         </PopoverContent>
       </Popover>
+      {costText ? (
+        <span
+          className="ml-1 self-center text-xs tabular-nums text-muted-foreground"
+          title={costLabel ?? costText}
+        >
+          {costText}
+        </span>
+      ) : null}
     </div>
   )
 }
