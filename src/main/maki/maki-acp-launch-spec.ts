@@ -1,11 +1,23 @@
 import { join } from 'node:path'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
+import type { AgentSessionModelOption } from '../../shared/agent-session/options/model-catalog/agent-session-model-option'
+
+export function parseMakiModelListing(stdout: string): AgentSessionModelOption[] {
+  const ids = new Set(
+    stdout
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => /^[^/\s]+\/[^\s]+$/.test(line))
+  )
+  return [...ids].map((id) => ({ id, label: id, isDefault: false, efforts: [] }))
+}
 
 export const MAKI_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'maki',
   command: 'maki',
-  args: () => ['acp'],
+  args: ({ model }) => (model ? ['acp', '--model', model] : ['acp']),
+  launchesWithModel: true,
   env: {},
   dialect: { interactionModes: { default: 'build', plan: 'plan' } },
   loginCommand: [],
@@ -18,8 +30,10 @@ export const MAKI_LAUNCH_SPEC: AcpLaunchSpec = {
     ...(env.LOCALAPPDATA ? [join(env.LOCALAPPDATA, 'maki')] : [])
   ],
   modelDiscovery: {
-    kind: 'unavailable',
-    reason: 'Maki advertises models after a chat session starts.'
+    kind: 'command',
+    args: ['models'],
+    parse: parseMakiModelListing,
+    listingNamesConfiguredModel: false
   },
   compaction: true,
   compactionInstructions: true,
