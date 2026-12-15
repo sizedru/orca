@@ -224,7 +224,10 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
                 AGENT_PICKER_FOOTER_ROW_HEIGHT *
                   ((hasPermissions ? 1 : 0) + (hasOpenAs ? 1 : 0) + (props.choices?.length ?? 0)) +
                   EFFORT_COLUMN_EXTRA_PX
-              )
+              ),
+              // The popover content caps at the available viewport height with overflow-hidden,
+              // so never claim more: on a short screen the rail scrolls again instead of the footer clipping.
+              maxHeight: 'var(--radix-dropdown-menu-content-available-height, 100vh)'
             }
       }
       data-agent-launch-picker="true"
