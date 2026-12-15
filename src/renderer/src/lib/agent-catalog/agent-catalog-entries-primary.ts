@@ -55,12 +55,6 @@ export function primaryAgentCatalogEntries(): AgentCatalogEntry[] {
       homepageUrl: 'https://opencode.ai/v2/docs/'
     },
     {
-      id: 'opencode',
-      label: translate('auto.lib.agent.catalog.e7a4ca5103', 'OpenCode'),
-      cmd: 'opencode',
-      homepageUrl: 'https://opencode.ai/docs/cli/'
-    },
-    {
       id: 'mimo-code',
       label: translate('auto.lib.agent.catalog.mimo_code_label', 'MiMo Code'),
       cmd: 'mimo',

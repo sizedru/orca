@@ -110,6 +110,12 @@ export function secondaryAgentCatalogEntries(): AgentCatalogEntry[] {
       homepageUrl: 'https://github.com/mistralai/mistral-vibe'
     },
     {
+      id: 'opencode',
+      label: translate('auto.lib.agent.catalog.e7a4ca5103', 'OpenCode'),
+      cmd: 'opencode',
+      homepageUrl: 'https://opencode.ai/docs/cli/'
+    },
+    {
       id: 'qwen-code',
       label: translate('auto.lib.agent.catalog.bee242fe3d', 'Qwen Code'),
       // QwenLM/qwen-code installs as qwen; retain the catalog id for stable identity.
