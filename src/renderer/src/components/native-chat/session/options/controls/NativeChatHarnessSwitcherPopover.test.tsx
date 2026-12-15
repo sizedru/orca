@@ -235,12 +235,12 @@ it('keeps the switching-off in-chat picker and trigger identical to main', () =>
   expect(onSwitch).not.toHaveBeenCalled()
 })
 
-it('keeps the 216px whole-row list intact with a catalog warning across search and pending states', async () => {
+it('keeps the 252px whole-row list intact with a catalog warning across search and pending states', async () => {
   const listPx = () => {
     const row = document.querySelector<HTMLElement>('[data-agent-launch-setup]')?.parentElement
       ?.parentElement
     const px = Number(/^(\d+)px$/.exec(row?.style.height ?? '')?.[1])
-    return px === 216 && px % 36 === 0 ? 'whole-216' : `cut ${row?.style.height}`
+    return px === 252 && px % 36 === 0 ? 'whole-252' : `cut ${row?.style.height}`
   }
   const warned = entry('claude', 'Claude', {
     catalog: {
@@ -260,7 +260,7 @@ it('keeps the 216px whole-row list intact with a catalog warning across search a
   states.push(listPx())
   await act(async () => fireEvent.change(search(), { target: { value: 'GPT' } }))
   states.push(listPx())
-  expect(states).toEqual(['whole-216', 'whole-216', 'whole-216', 'whole-216'])
+  expect(states).toEqual(['whole-252', 'whole-252', 'whole-252', 'whole-252'])
 })
 
 it('labels the switching trigger with 12px icon, WCAG accessible name, and aria-description', () => {

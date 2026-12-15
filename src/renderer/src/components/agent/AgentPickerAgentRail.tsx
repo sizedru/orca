@@ -78,8 +78,9 @@ export function agentPickerBodyHeight(footerPx: number) {
   return `calc(${LIST_CAP_HEIGHT} + ${footerPx}px)`
 }
 
-/** Switcher geometry matching the approved mock: 38px search + 6x36px list + 38px footer = 292px. */
-export const SWITCHER_GEOMETRY = { body: 292, search: 38, footer: 38, row: 36, list: 216 } as const
+/** Switcher geometry: 38px search + 252px list (7 whole 36px rows) + 38px footer = 328px. The 252px
+ * list lets the rail row (list + 6px = 258px) fit 8 agent tabs (8x30px + 8px padding = 248px) whole. */
+export const SWITCHER_GEOMETRY = { body: 328, search: 38, footer: 38, row: 36, list: 252 } as const
 export type { AgentPickerRailVariant }
 
 const focusOnMount = (node: HTMLElement | null) => node?.focus({ preventScroll: true })

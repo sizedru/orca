@@ -171,7 +171,7 @@ it('keeps a pending pick with no ready row on the rail while open on the running
   ])
 })
 
-it('uses 36px full-bleed rows in a 216px whole-row list and 38px footer in switcher variant', async () => {
+it('uses 36px full-bleed rows in a 252px whole-row list and 38px footer in switcher variant', async () => {
   renderDropdown({ variant: 'switcher' })
   const cmd = document.querySelector<HTMLElement>('[data-slot="command"]')
   expect(cmd?.className).toContain('[&_[cmdk-group]]:p-0')
@@ -179,7 +179,7 @@ it('uses 36px full-bleed rows in a 216px whole-row list and 38px footer in switc
   expect(cmd?.className).toContain('[&_[cmdk-item]]:rounded-none')
   const railRow = document.querySelector<HTMLElement>('[data-agent-launch-setup]')?.parentElement
     ?.parentElement
-  expect(railRow?.style.height).toBe('216px')
+  expect(railRow?.style.height).toBe('252px')
   const footer = document.querySelector<HTMLElement>(
     '[data-agent-launch-picker] > [data-agent-launch-setup] > div:last-child'
   )
