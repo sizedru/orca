@@ -64,8 +64,9 @@ const focusAfterRail = (rail: Element) => {
   return false
 }
 
-/** The tallest model list cap (search + ~224–233px list) and a footer row, in px. */
-const LIST_CAP_PX = 272
+/** The tallest model list cap, in px: the search row (~50px) plus room for 8 rail tabs
+ * (8x30px + 8px rail padding + 4px blank-terminal divider = 252px), so the rail never scrolls. */
+const LIST_CAP_PX = 304
 const LIST_CAP_HEIGHT = `${LIST_CAP_PX / 16}rem`
 export const AGENT_PICKER_FOOTER_ROW_HEIGHT = 41
 

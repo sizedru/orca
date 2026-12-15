@@ -82,7 +82,7 @@ function renderDropdown(props: {
 it('keeps the launch picker identical to main when variant is omitted', async () => {
   renderDropdown({})
   expect(document.querySelector<HTMLElement>('[data-agent-launch-picker]')?.style.height).toContain(
-    'calc(17rem +'
+    'calc(19rem +'
   )
   const selected = screen.getByRole('tab', { name: 'Claude' })
   const other = screen.getByRole('tab', { name: 'Codex' })
