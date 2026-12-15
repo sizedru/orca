@@ -10,7 +10,6 @@ import {
   GrokIcon,
   KiloIcon,
   OmpIcon,
-  OpenCodeIcon,
   PiIcon
 } from './agent-icon-glyphs'
 import { AGENT_FAVICON_ASSETS } from './agent-favicon-assets'
@@ -57,9 +56,6 @@ export function AgentIcon({
   }
   if (agent === 'grok') {
     return <GrokIcon size={size} className={className} />
-  }
-  if (agent === 'opencode' || agent === 'opencode2') {
-    return <OpenCodeIcon size={size} className={className} />
   }
   const catalogEntry = getAgentCatalog().find((a) => a.id === agent)
   // Prefer bundled favicons for offline use and regions where Google’s service is unreachable (#8451).
