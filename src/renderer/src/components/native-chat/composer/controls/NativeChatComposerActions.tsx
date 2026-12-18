@@ -25,6 +25,8 @@ import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButt
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
+import CacheTimer from '../../../sidebar/workspace-card/activity/CacheTimer'
+import { useNativeChatCacheCountdown } from './use-native-chat-cache-countdown'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '../../session/options/controls/native-chat-option-picker-request'
 import type { NativeChatSteerChordPreview } from '../../../../../../shared/native-chat/input/composer/use-native-chat-steer-chord-preview'
@@ -122,6 +124,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     snapshot: sessionOptionsSnapshot,
     focusComposer
   })
+  const cacheCountdown = useNativeChatCacheCountdown(isWorking)
   // Like Enter, a typed draft sends while the agent works; Esc still stops.
   const stops = isWorking && !hasDraft
   const handleCriticalAction = (event: React.MouseEvent<HTMLButtonElement>): void => {
@@ -288,6 +291,9 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         />
       )
     },
+    ...(cacheCountdown && !launchPrompt
+      ? [{ id: 'cache', priority: 1, content: <CacheTimer {...cacheCountdown} /> }]
+      : []),
     ...(contextUsage
       ? [
           {
