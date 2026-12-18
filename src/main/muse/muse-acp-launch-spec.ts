@@ -2,12 +2,14 @@ import { join } from 'node:path'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
+import { connectMuseAcpAgent } from './muse-acp-connection'
 import { deliverMuseBotInstructions } from './muse-bot-instructions'
 import { isMuseContributorModel, museCatalogModels } from './muse-contributor-models'
 
 export const MUSE_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'muse',
   command: 'muse',
+  connect: connectMuseAcpAgent,
   args: ({ model }) => ['acp', ...(model ? ['--model', model] : [])],
   // The session's model option refuses contributor variants; a loaded session keeps its own.
   launchesWithModel: isMuseContributorModel,

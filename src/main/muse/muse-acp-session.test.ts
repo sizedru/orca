@@ -1,11 +1,17 @@
+import { appendFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { AcpScriptedAgent } from '../acp/process/testing/acp-scripted-agent.test-support'
+import type { AcpStructuredConnection } from '../acp/process/acp-structured-connection'
 import { AcpSessionRuntime } from '../acp/protocol/acp-session-runtime'
 import { AcpTimelineTranslator } from '../acp/timeline/acp-timeline-translator'
 import { acpLaunchSpecFor } from '../acp/launch/acp-launch-registry'
 import { AcpStructuredOptions } from '../acp/options/acp-structured-options'
 import { acpCatalogModels } from '../acp/options/acp-catalog-models'
 import { acpLaunchLineModel } from '../acp/launch/acp-launch-line-model'
+import { wrapMuseAcpConnectionWithUsage } from './muse-acp-connection'
+import { MuseSessionUsageTailer } from './muse-acp-usage-tailer'
 
 const sessionId = '01a20b05-73eb-7922-b54f-187e99bdaa84'
 const workspace = { cwd: '/workspace', mcpServers: [] }
@@ -144,6 +150,103 @@ describe('Muse ACP session', () => {
     } finally {
       runtime.close()
       agent.close()
+    }
+  })
+
+  it('tails post-load model_completed records from session.jsonl and subtracts cached input tokens', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'orca-muse-usage-'))
+    const sessionsDir = join(root, 'muse', 'sessions')
+    const sessionDir = join(sessionsDir, '2026', '08', '17', sessionId)
+    const mainLog = join(sessionDir, 'session.jsonl')
+    const subagentLog = join(sessionDir, 'subagent', 'child-1', 'session.jsonl')
+    const { agent, runtime, spec } = museSession()
+    const tailer = new MuseSessionUsageTailer(sessionsDir)
+    const wrapped = wrapMuseAcpConnectionWithUsage(
+      runtime as unknown as AcpStructuredConnection,
+      tailer
+    )
+    const timeline = new AcpTimelineTranslator({ sessionId, dialect: spec.dialect })
+    timeline.context.bindCost({ initialSessionCost: () => null }, () => 'claude-sonnet-4-5')
+    agent.on('session/load', (frame) => agent.reply(frame, { configOptions: [model] }))
+
+    const completedLine = (
+      sequence: number,
+      modelId: string,
+      usage: Record<string, number>
+    ): string =>
+      `${JSON.stringify({
+        sequence,
+        payload_type: 'runtime.session',
+        payload: { event: { kind: 'model_completed', model: modelId, usage } }
+      })}\n`
+
+    try {
+      await mkdir(join(sessionDir, 'subagent', 'child-1'), { recursive: true })
+      // Pre-load history (sequence 10) must be seeded and never billed on the next turn.
+      await writeFile(
+        mainLog,
+        completedLine(10, 'claude-sonnet-4-5', {
+          input_tokens: 100_000,
+          output_tokens: 5_000,
+          cache_read_tokens: 80_000,
+          cache_write_tokens: 0
+        })
+      )
+      await wrapped.start({ ...workspace, sessionId })
+
+      timeline.openPrompt('turn-1', 1)
+      agent.on('session/prompt', async (frame) => {
+        await appendFile(
+          mainLog,
+          completedLine(11, 'claude-sonnet-4-5', {
+            input_tokens: 50_000,
+            output_tokens: 1_000,
+            cache_read_tokens: 40_000,
+            cache_write_tokens: 2_000,
+            cached_tokens: 40_000
+          })
+        )
+        await appendFile(
+          subagentLog,
+          completedLine(1, 'claude-sonnet-4-5', {
+            input_tokens: 10_000,
+            output_tokens: 500,
+            cache_read_tokens: 8_000,
+            cache_write_tokens: 0
+          })
+        )
+        agent.reply(frame, { stopReason: 'end_turn' })
+      })
+
+      const response = await wrapped.prompt([{ type: 'text', text: 'Run turn.' }])
+      const events = timeline.promptResult('turn-1', response, 2)
+      const usageEvent = events.find((event) => event.type === 'context.usage')
+      expect(usageEvent).toMatchObject({
+        type: 'context.usage',
+        usage: {
+          cost: { source: 'openrouter', currency: 'USD' },
+          turnCost: {
+            source: 'openrouter',
+            currency: 'USD',
+            model: 'claude-sonnet-4-5',
+            tokens: {
+              // (50_000 - 40_000 - 2_000) + (10_000 - 8_000) = 10_000 fresh input tokens
+              freshInput: 10_000,
+              output: 1_500,
+              cacheRead: 48_000,
+              cacheWrite: 2_000
+            }
+          }
+        }
+      })
+      expect(
+        usageEvent?.type === 'context.usage' ? usageEvent.usage.turnCost?.amount : null
+      ).toBeGreaterThan(0)
+    } finally {
+      runtime.close()
+      timeline.dispose()
+      agent.close()
+      await rm(root, { recursive: true, force: true })
     }
   })
 })

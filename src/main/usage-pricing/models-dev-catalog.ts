@@ -37,7 +37,8 @@ const PROVIDER_PRIORITY = [
   'meta',
   'zai',
   'deepseek',
-  'opencode'
+  'opencode',
+  'opencode-go'
 ] as const
 
 const FLAT_VENDOR_PREFIXES = [
@@ -128,6 +129,9 @@ export function buildModelLookupCandidates(rawModelId: string): string[] {
   }
 
   push(normalized.replace(/^(grok-\d+-\d+)-build(?:-fast)?$/, '$1'))
+  const museBase = normalized.replace(/^(muse-[a-z]+)-full-(\d+-\d+)$/, '$1-$2')
+  push(museBase)
+  push(museBase.replace(/^(muse-(?:wonder|ember))-1-0$/, '$1'))
   if (/^opencode(?:-go)?\//i.test(base)) {
     push(normalized.replace(/-free$/, ''))
   }
@@ -226,6 +230,11 @@ export function lookupModelInCatalog(
         return hit
       }
     }
+  }
+  // Fall back to base model rates only when no provider prices the `-contributor` tier directly.
+  const withoutContributor = rawModelId.trim().replace(/-contributor$/i, '')
+  if (withoutContributor !== rawModelId.trim()) {
+    return lookupModelInCatalog(catalog, withoutContributor)
   }
   return null
 }
