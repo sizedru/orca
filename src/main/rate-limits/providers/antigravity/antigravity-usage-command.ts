@@ -1,4 +1,3 @@
-import { TUI_AGENT_CONFIG } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import { hasReachedAppVersion } from '../../../../shared/app-lifecycle/identity/app-version'
 
 // agy 1.5.22+ `usage` uses silent auth only; print mode can fall back to browser OAuth (#65208).
@@ -56,8 +55,3 @@ export const ANTIGRAVITY_USAGE_PROXY_PROBE_URLS: readonly string[] = [
   'https://daily-cloudcode-pa.googleapis.com/',
   'https://oauth2.googleapis.com/'
 ]
-
-// Use same Antigravity binary name as command detection.
-export function antigravityCommandName(): string {
-  return TUI_AGENT_CONFIG.antigravity.detectCmd
-}

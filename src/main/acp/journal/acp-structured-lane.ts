@@ -38,6 +38,7 @@ export type AcpStructuredLaneDeps = {
   sessionId: string
   agent: string
   agentName: string
+  model?: () => string | undefined
   generation: string
   /** A relayed agent's requests are its process's: a reattach keeps their cards. */
   requestGeneration?: string
@@ -87,6 +88,7 @@ export class AcpStructuredLane {
       onTextDropped: (drop) => this.reportTextDrop(drop),
       numbersMessages: deps.requestGeneration !== undefined
     })
+    this.translator.context.bindCost(deps.sink, deps.model)
     this.assembler = createProviderTimelineAssembler({
       sink: deps.sink,
       sessionId: deps.sessionId,

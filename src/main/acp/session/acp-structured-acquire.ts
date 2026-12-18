@@ -174,6 +174,7 @@ export async function acquireAcpStructuredSession(input: {
       sessionId,
       agent: spec.agent,
       agentName,
+      model: () => options.concreteModelId() ?? options.currentModel(),
       generation,
       ...((relayed?.child.relayId ?? connection.relayId)
         ? { requestGeneration: `relay:${relayed?.child.relayId ?? connection.relayId}` }

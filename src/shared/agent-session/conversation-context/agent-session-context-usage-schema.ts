@@ -23,10 +23,34 @@ const TokenUsage = lazyZodSchema(() =>
   })
 )
 
+export const AgentSessionCostSourceSchema = lazyZodSchema(() => z.enum(['reported', 'openrouter']))
+
+export const AgentSessionTurnTokensSchema = lazyZodSchema(() =>
+  z.object({
+    freshInput: TokenCount,
+    output: TokenCount,
+    cacheRead: TokenCount,
+    cacheWrite: TokenCount
+  })
+)
+
+export const AgentSessionTurnCostSchema = lazyZodSchema(() =>
+  z.object({
+    amount: z.number().finite().nonnegative().nullable(),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    source: AgentSessionCostSourceSchema,
+    model: ModelId.optional(),
+    tokens: AgentSessionTurnTokensSchema.optional(),
+    capturedAt: CapturedAt
+  })
+)
+
 export const AgentSessionCostSchema = lazyZodSchema(() =>
   z.object({
     amount: z.number().finite().nonnegative(),
     currency: z.string().regex(/^[A-Z]{3}$/),
+    source: AgentSessionCostSourceSchema.optional(),
+    estimatedAmount: z.number().finite().positive().optional(),
     capturedAt: CapturedAt
   })
 )
@@ -65,7 +89,8 @@ export const AgentSessionContextUsageSchema = lazyZodSchema(() =>
   z.object({
     window: z.object({ tokens: WindowTokens, capturedAt: CapturedAt }).optional(),
     used: Used.optional(),
-    cost: AgentSessionCostSchema.optional()
+    cost: AgentSessionCostSchema.optional(),
+    turnCost: AgentSessionTurnCostSchema.optional()
   })
 )
 

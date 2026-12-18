@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import {
   contextUsageRingReadout,
+  formatSessionCost,
+  formatTurnCost,
   type NativeChatContextUsageSummary
 } from '../../../../../../src/shared/native-chat/native-chat-context-usage-summary'
 import { ListGroup, ListRow, SectionHeader } from '../../../../components/list/ListGroup'
@@ -117,7 +119,7 @@ export function MobileNativeChatContextSection({
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  if (!usage || usage.percentage === null) {
+  if (!usage || (usage.percentage === null && !usage.cost && !usage.turnCost)) {
     return null
   }
   const { filled } = contextUsageRingReadout(usage)
@@ -125,22 +127,36 @@ export function MobileNativeChatContextSection({
     <>
       <SectionHeader title={t('chat.contextUsage.title', 'Context')} />
       <ListGroup>
-        <ListRow
-          key="usage"
-          title={t('chat.contextUsage.used', '{{percent}}% used', {
-            percent: String(Math.round(filled))
-          })}
-          detail={
-            <View style={styles.track}>
-              <View
-                style={[
-                  styles.fill,
-                  { width: `${filled}%`, backgroundColor: contextTint(usage.percentage, colors) }
-                ]}
-              />
-            </View>
-          }
-        />
+        {usage.percentage !== null ? (
+          <ListRow
+            key="usage"
+            title={t('chat.contextUsage.used', '{{percent}}% used', {
+              percent: String(Math.round(filled))
+            })}
+            detail={
+              <View style={styles.track}>
+                <View
+                  style={[
+                    styles.fill,
+                    { width: `${filled}%`, backgroundColor: contextTint(usage.percentage, colors) }
+                  ]}
+                />
+              </View>
+            }
+          />
+        ) : null}
+        {usage.cost ? (
+          <ListRow
+            title={t('chat.contextUsage.sessionCost', 'Session cost')}
+            subtitle={formatSessionCost(usage.cost)}
+          />
+        ) : null}
+        {usage.turnCost ? (
+          <ListRow
+            title={t('chat.contextUsage.lastTurnCost', 'Last turn')}
+            subtitle={formatTurnCost(usage.turnCost)}
+          />
+        ) : null}
         {onCompact ? (
           <ListRow
             key="compact"

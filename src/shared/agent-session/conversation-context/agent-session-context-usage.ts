@@ -58,12 +58,39 @@ export type AgentSessionContextUsed =
   /** Compaction, a conversation reset or a model change: unknown until a response or report restates it. */
   | { kind: 'unknown'; capturedAt: number }
 
+export type AgentSessionCostSource = 'reported' | 'openrouter'
+
+export type AgentSessionTurnTokens = {
+  freshInput: number
+  output: number
+  cacheRead: number
+  cacheWrite: number
+}
+
+export type AgentSessionTurnCost = {
+  amount: number | null
+  currency: string
+  source: AgentSessionCostSource
+  model?: string
+  tokens?: AgentSessionTurnTokens
+  capturedAt: number
+}
+
 /** Context facts on a turn row. An absent part says nothing. */
-export type AgentSessionCost = { amount: number; currency: string; capturedAt: number }
+export type AgentSessionCost = {
+  amount: number
+  currency: string
+  source?: AgentSessionCostSource
+  /** OpenRouter-estimated portion in a mixed session alongside reported `amount`. */
+  estimatedAmount?: number
+  capturedAt: number
+}
 
 export type AgentSessionContextUsage = {
-  /** Cumulative provider cost for the session, independent of the context window. */
+  /** Cumulative provider or estimated cost for the session, independent of the context window. */
   cost?: AgentSessionCost
+  /** Cost and normalized token breakdown for this specific turn. */
+  turnCost?: AgentSessionTurnCost
   window?: AgentSessionContextWindow
   used?: AgentSessionContextUsed
 }
@@ -132,7 +159,9 @@ export function sameAgentSessionContextUsage(
     left.window?.capturedAt === right.window?.capturedAt &&
     sameContextUsed(left.used, right.used, true) &&
     sameCost(left.cost, right.cost) &&
-    left.cost?.capturedAt === right.cost?.capturedAt
+    left.cost?.capturedAt === right.cost?.capturedAt &&
+    sameTurnCost(left.turnCost, right.turnCost) &&
+    left.turnCost?.capturedAt === right.turnCost?.capturedAt
   )
 }
 
@@ -150,10 +179,41 @@ export function sameAgentSessionContextUsageFacts(
   return (
     left.window?.tokens === right.window?.tokens &&
     sameContextUsed(left.used, right.used, false) &&
-    sameCost(left.cost, right.cost)
+    sameCost(left.cost, right.cost) &&
+    sameTurnCost(left.turnCost, right.turnCost)
   )
 }
 
 function sameCost(left?: AgentSessionCost, right?: AgentSessionCost): boolean {
-  return left?.amount === right?.amount && left?.currency === right?.currency
+  if (left === right) {
+    return true
+  }
+  if (!left || !right) {
+    return false
+  }
+  return (
+    left.amount === right.amount &&
+    left.currency === right.currency &&
+    (left.source ?? 'reported') === (right.source ?? 'reported') &&
+    left.estimatedAmount === right.estimatedAmount
+  )
+}
+
+function sameTurnCost(left?: AgentSessionTurnCost, right?: AgentSessionTurnCost): boolean {
+  if (left === right) {
+    return true
+  }
+  if (!left || !right) {
+    return false
+  }
+  return (
+    left.amount === right.amount &&
+    left.currency === right.currency &&
+    left.source === right.source &&
+    left.model === right.model &&
+    left.tokens?.freshInput === right.tokens?.freshInput &&
+    left.tokens?.output === right.tokens?.output &&
+    left.tokens?.cacheRead === right.tokens?.cacheRead &&
+    left.tokens?.cacheWrite === right.tokens?.cacheWrite
+  )
 }

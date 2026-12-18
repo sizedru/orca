@@ -148,6 +148,7 @@ export async function writeVibeSessionOption(
       throw new AcpAgentError(-32602, 'Vibe did not apply the requested model configuration')
     }
   }
+  state.observeModels(runtime)
   return {
     configOptions: vibeConfigOptions(runtime, state.session, state.permissions.observe(runtime))
   }

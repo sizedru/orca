@@ -1,10 +1,6 @@
 import { BoundedMap } from '../../../shared/collections/bounded-map'
 import type { ProviderTimelineEvent } from '../../native-chat/agent-session-timeline/provider-timeline-event'
-import {
-  acpNotificationEnvelopeSchema,
-  readAcpSessionEvent,
-  type AcpSessionEvent
-} from '../protocol/acp-session-events'
+import { readAcpTimelineUpdate, type AcpSessionEvent } from '../protocol/acp-session-events'
 import { AcpContextTimeline } from './acp-context-usage'
 import { AcpThreadGoalTimeline } from './acp-thread-goal-timeline'
 import { AcpBackgroundTaskTimeline } from './acp-background-task-timeline'
@@ -59,7 +55,7 @@ export class AcpTimelineTranslator {
   private readonly started = new BoundedMap<string, true>({ maxEntries: 128 })
   readonly elicitations = new AcpUrlElicitations()
   readonly failures: AcpTurnFailures
-  private readonly context = new AcpContextTimeline()
+  readonly context = new AcpContextTimeline()
   protected activeTurn?: string
   /** Sees each live update of the session's own before it joins a turn. */
   beforeUpdate?: (update: SessionUpdate | undefined) => void
@@ -137,14 +133,26 @@ export class AcpTimelineTranslator {
 
   promptResult(
     clientMessageId: string,
-    { stopReason, _meta }: PromptResponse,
+    response: PromptResponse,
     at: number,
     cancel?: AcpPromptCancel,
     nextTurn?: string
   ): ProviderTimelineEvent[] {
+    const { stopReason, _meta } = response
     const hookBlock = this.dialect.hookBlock?.(_meta)
+    const turn =
+      this.prompts.current?.clientMessageId === clientMessageId
+        ? this.prompts.current.turn
+        : undefined
+    const usage = this.context.promptResult(
+      response,
+      at,
+      this.dialect,
+      this.providerSessionId,
+      turn
+    )
     const end = this.finishPrompt(clientMessageId, { stopReason, at, hookBlock, cancel, nextTurn })
-    return [...end, ...this.context.promptResult(_meta, at, this.dialect, this.providerSessionId)]
+    return end.concat(usage)
   }
 
   /** Only agent-authored failures supply diagnostic text; connection loss is handled separately. */
@@ -174,7 +182,7 @@ export class AcpTimelineTranslator {
   }
 
   contextModels = (models: unknown, at: number): ProviderTimelineEvent[] =>
-    this.context.models(models, at, this.dialect, { thread: this.options.sessionId })
+    this.context.models(models, at, this.dialect, { thread: this.providerSessionId })
 
   /** Discard loaded history except context-window information. */
   beginLoad = (): void => this.context.beginLoad(Boolean(this.prompts.current))
@@ -188,10 +196,8 @@ export class AcpTimelineTranslator {
   reconcileBackgroundTask = (taskId: string): ProviderTimelineEvent[] =>
     this.backgroundTasks.reconcile(taskId, this.options.sessionId)
 
-  sessionEvent(event: AcpSessionEvent, at: number): ProviderTimelineEvent[] {
-    const params = event.kind === 'known' ? event.notification : event.raw
-    return this.notification('session/update', params, at)
-  }
+  sessionEvent = (event: AcpSessionEvent, at: number) =>
+    this.notification('session/update', event.kind === 'known' ? event.notification : event.raw, at)
 
   notification(method: string, params: unknown, at: number): ProviderTimelineEvent[] {
     if (this.ownership.disposed) {
@@ -210,20 +216,10 @@ export class AcpTimelineTranslator {
     if (extension?.disposition === 'ignore' || (method !== 'session/update' && !extension)) {
       return []
     }
-    const envelope = acpNotificationEnvelopeSchema.safeParse(params)
-    const read = method === 'session/update' ? readAcpSessionEvent(params) : null
-    const standard = read?.kind === 'known' ? read.notification : undefined
+    const { standard, replayed } = readAcpTimelineUpdate(method, params)
     const update = standard?.update
-    const markedReplay =
-      (envelope.success && envelope.data._meta?.isReplay === true) || extension?.replay === true
-    if (markedReplay || (extension?.replay === undefined && loading)) {
-      return this.context.history(
-        update,
-        extension?.usage,
-        at,
-        { thread: this.options.sessionId },
-        this.dialect.reportsSessionCost
-      )
+    if (replayed || (extension?.replay ?? loading)) {
+      return this.context.history(update, extension?.usage, at, { thread: this.options.sessionId })
     }
     this.beforeUpdate?.(this.ownership.messages.ownedBySettledTurn(update) ? undefined : update)
     const opens =
@@ -264,6 +260,7 @@ export class AcpTimelineTranslator {
     }
     const end = extension?.end
     if (end && turn) {
+      this.context.collectCompletion(params, turn)
       if (!this.prompts.awaitsReply(turn, end)) {
         events.push(...this.endTurn(turn, { ...end, at }))
       }
@@ -342,7 +339,7 @@ export class AcpTimelineTranslator {
   private end(turn: string): void {
     this.failures.provisional.clearTurn(turn)
     this.ownership.end(turn)
-    this.context.clearEmitted()
+    this.context.complete(turn)
     if (this.activeTurn === turn) {
       this.activeTurn = undefined
     }

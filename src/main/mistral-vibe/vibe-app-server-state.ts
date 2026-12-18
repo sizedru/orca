@@ -1,6 +1,7 @@
 import type { PromptResponse, SessionUpdate } from '../acp/generated/acp-protocol.generated'
 import type { VibeLiveUsage } from '../mistral-vibe-analytics/live-usage'
 import {
+  isVibeObject,
   vibeObject,
   vibeObjects,
   vibeString,
@@ -21,6 +22,7 @@ export class VibeAppServerState {
     (currentModeId) => this.update({ sessionUpdate: 'current_mode_update', currentModeId })
   )
   session: VibeObject = {}
+  private modelNames = new Map<string, string>()
   private readonly entries = new Map<string, Map<string, VibeObject>>()
   readonly activeTurns = new Map<string, string>()
   readonly lastTurns = new Map<string, string>()
@@ -155,6 +157,24 @@ export class VibeAppServerState {
   }
   emitGoal(goal: unknown): void {
     this.emit('_vibe/goal', { sessionId: this.session.id, goal })
+  }
+
+  observeModels(runtime: unknown): void {
+    const config = isVibeObject(runtime) ? runtime.config : undefined
+    if (!isVibeObject(config) || !Array.isArray(config.models)) {
+      return
+    }
+    const names = new Map<string, string>()
+    for (const row of config.models) {
+      if (isVibeObject(row) && typeof row.alias === 'string' && typeof row.name === 'string') {
+        names.set(row.alias, row.name)
+      }
+    }
+    this.modelNames = names
+  }
+
+  pricingModel(alias: string | null): string | null {
+    return alias ? (this.modelNames.get(alias) ?? alias) : null
   }
 
   seedUsage(session: VibeObject, source: 'snapshot' | 'rewind' = 'snapshot'): void {

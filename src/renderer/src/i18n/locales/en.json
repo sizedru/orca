@@ -23871,7 +23871,12 @@
         "estimated": "Estimated from the last response.",
         "deferredNote": "Loaded on demand. Not counted in the used total.",
         "costTitle": "Session cost",
-        "costLabel": "Session cost {{cost}}"
+        "costLabel": "Session cost {{cost}}",
+        "lastTurnCost": "Last turn",
+        "freshInput": "Uncached input",
+        "output": "Output tokens",
+        "cacheRead": "Cache read",
+        "cacheWrite": "Cache write"
       },
       "contextMenu": {
         "copyOrcaSessionId": "Copy Orca Session ID",

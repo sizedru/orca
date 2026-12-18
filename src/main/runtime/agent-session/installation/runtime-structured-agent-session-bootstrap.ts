@@ -16,6 +16,7 @@ import { maybeAutoRenameWorkspaceOnFirstStructuredTurn } from '../../../agent-ho
 import { firstWorkRenameDeps } from '../../../agent-hooks/first-work/first-work-rename-runtime'
 import { createStructuredChatNamingHandler } from '../../../native-chat/structured-chat-naming'
 import { structuredChatNamingDeps } from '../naming/structured-chat-naming-runtime'
+import { warmModelsDevCatalog } from '../../../usage-pricing/models-dev-catalog-service'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { chatWorkerTurnStopReporter } from '../../orchestration/workers/turn-stops/chat-worker-turn-stops'
@@ -147,6 +148,7 @@ export async function ensureRuntimeStructuredAgentSessionHost(
   // Built only when this call installs: deps run install-time work such as each bot's tool-secret sweep.
   await installStructuredAgentSessionHost(() => {
     installs = true
+    warmModelsDevCatalog()
     const logger = createStructuredAgentSessionLogger()
     const nameChat = createStructuredChatNamingHandler(
       structuredChatNamingDeps(

@@ -222,7 +222,8 @@ export class ClaudeContextFacts {
   settle(
     message: Record<string, unknown>,
     end: ClaudeTurnEnd,
-    stopped?: ClaudeStoppedTurnEnd
+    stopped?: ClaudeStoppedTurnEnd,
+    cost?: AgentSessionContextUsage
   ): void {
     const tokens = this.windowReported
       ? null
@@ -242,7 +243,7 @@ export class ClaudeContextFacts {
       }
     } else {
       const pending = this.takePendingForTurn(settled)
-      const merged = pending || facts ? { ...pending, ...facts } : undefined
+      const merged = pending || facts || cost ? { ...pending, ...facts, ...cost } : undefined
       this.turn.settle(end, merged, stopped)
     }
     this.setLiveContextUsage(null)

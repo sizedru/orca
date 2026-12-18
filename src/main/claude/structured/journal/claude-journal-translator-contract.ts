@@ -1,3 +1,4 @@
+import type { ClaudeResultCost } from '../../context-usage/claude-result-cost'
 import type { ClaudeFullAccessRefusalNotice } from '../permissions/claude-full-access-refusal-notice'
 import type { ClaudeBackgroundTaskRow } from '../../background-tasks/claude-background-task-row-lifecycle'
 import type { ClaudeTaskInvocations } from '../../background-tasks/claude-task-invocations'
@@ -27,6 +28,7 @@ import type { ClaudePromptCacheClock } from '../../context-usage/claude-prompt-c
 import type { AgentSessionAccountKind } from '../../../../shared/agent-session/failures/agent-session-availability'
 
 export type ClaudeJournalTranslatorDeps = {
+  resultCost?: ClaudeResultCost
   sink: StructuredAgentSessionEventSink
   delivery?: ClaudeJournalBoundDelivery
   bindPromptItemId?: (journalItemId: string, promptKey: string) => void

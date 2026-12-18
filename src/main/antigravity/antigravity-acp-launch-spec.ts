@@ -111,7 +111,9 @@ function scrubAgyHostEnvironment(
 // method via ACP `authenticate`, which agy persists, so a Google chat clears it before launch.
 const ANTIGRAVITY_AGY_LAUNCH_SPEC = {
   agent: 'antigravity',
-  command: antigravityDevCommand() ?? ACP_CHAT_COMMAND_IGNORING_TERMINAL.antigravity.command,
+  command: ACP_CHAT_COMMAND_IGNORING_TERMINAL.antigravity.command,
+  preferredCommand: antigravityDevCommand,
+  requireResolvedCommand: true,
   ignoreAgentCommandSetting: true,
   args: ({ fullAccess, additionalDirs = [] }) => [
     ...ACP_CHAT_COMMAND_IGNORING_TERMINAL.antigravity.args,

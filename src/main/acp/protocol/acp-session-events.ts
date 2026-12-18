@@ -36,3 +36,12 @@ export function readAcpSessionEvent(params: unknown): AcpSessionEvent | null {
     ? { kind: 'known', notification: parsed.data }
     : { kind: 'unrecognized', sessionId: envelope.data.sessionId, raw: envelope.data }
 }
+
+export function readAcpTimelineUpdate(method: string, params: unknown) {
+  const envelope = acpNotificationEnvelopeSchema.safeParse(params)
+  const event = method === 'session/update' ? readAcpSessionEvent(params) : null
+  return {
+    standard: event?.kind === 'known' ? event.notification : undefined,
+    replayed: envelope.success && envelope.data._meta?.isReplay === true
+  }
+}

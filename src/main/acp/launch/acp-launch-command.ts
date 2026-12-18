@@ -27,6 +27,7 @@ import {
   withoutWindowsDriveMountDirs
 } from '../../wsl/filesystem/wsl-guest-windows-drive-path'
 import { STRUCTURED_CHILD_ENV_TO_DELETE } from '../../runtime/agent-session/environment/structured-session-child-env'
+import { AgentSessionPreSpawnError } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import type {
   AcpHostBackendInput,
   AcpHostBackendSettings,
@@ -80,11 +81,13 @@ export async function resolveAcpLaunchCommandAsync(
   env: Readonly<Record<string, string>>,
   options: {
     commandSettings?: StructuredAgentCommandSettings
-    resolveCommand?: typeof resolveCliCommandAsync
+    resolveCommand?: typeof resolveCliCommand | typeof resolveCliCommandAsync
     homePath?: string
     dataDirectory: string | null
   }
 ): Promise<StructuredAgentCommand & { version?: string }> {
+  const stock = (await spec.preferredCommand?.()) ?? spec.command
+  const { resolveCommand } = options
   const homePath = env.HOME ?? env.USERPROFILE ?? options.homePath ?? homedir()
   const pathEnv = [env.PATH ?? env.Path, ...spec.installDirectories({ env, homePath })]
     .filter((entry): entry is string => Boolean(entry))
@@ -96,13 +99,19 @@ export async function resolveAcpLaunchCommandAsync(
       settings,
       { pathEnv: searchPath, homePath },
       {
-        command: spec.command,
-        ...(options.resolveCommand ? { resolve: options.resolveCommand } : {})
+        command: stock,
+        ...(resolveCommand ? { resolve: async (...args) => resolveCommand(...args) } : {})
       }
     )
   const { managedRuntime } = spec
   if (!managedRuntime || hasExplicitTuiLaunchCommand(settings, spec.agent)) {
-    return resolve(pathEnv)
+    const invocation = await resolve(pathEnv)
+    if (spec.requireResolvedCommand && !isAbsolute(invocation.command)) {
+      throw new AgentSessionPreSpawnError(`Could not find the ${spec.command} executable.`, {
+        reason: 'cliMissing'
+      })
+    }
+    return invocation
   }
   const pin = managedRuntime.pin()
   const root = options.dataDirectory && managedRuntime.root(options.dataDirectory)
@@ -111,8 +120,8 @@ export async function resolveAcpLaunchCommandAsync(
     return { ...(await resolve(release.folder)), version: release.version }
   }
   const { command } = await resolve(pathEnv)
-  const pinned = command !== spec.command && (await copyBesidePinnedMembersAsync(command, pin))
-  return { command: pinned || spec.command, prefixArgs: [] }
+  const pinned = command !== stock && (await copyBesidePinnedMembersAsync(command, pin))
+  return { command: pinned || stock, prefixArgs: [] }
 }
 
 /** Chats whose account home a host backend pins launch with its spec. */
@@ -236,7 +245,7 @@ export async function acpHostBackendInput(
   ]
   Object.assign(env, backend.spec.env)
   const homePath = env.HOME ?? env.USERPROFILE ?? homedir()
-  const { command } = backend.spec
+  const command = (await backend.spec.preferredCommand?.()) ?? backend.spec.command
   const found = await findHostProgram(
     command,
     env,

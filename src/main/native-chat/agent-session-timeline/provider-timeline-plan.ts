@@ -16,7 +16,12 @@ export type ProviderTimelineSink = Required<
 > &
   Pick<
     StructuredAgentSessionEventSink,
-    'setActivity' | 'written' | 'observeSettledTurns' | 'bindLiveText' | 'publishLiveText'
+    | 'setActivity'
+    | 'written'
+    | 'observeSettledTurns'
+    | 'bindLiveText'
+    | 'publishLiveText'
+    | 'initialSessionCost'
   >
 
 type ItemStep = Extract<StructuredAgentSessionTransitionStep, { kind: 'item' }>

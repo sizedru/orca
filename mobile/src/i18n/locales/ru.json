@@ -458,6 +458,8 @@
       "acceptPromptSuggestion": "Принять подсказку"
     },
     "contextUsage": {
+      "sessionCost": "Стоимость сессии",
+      "lastTurnCost": "Последний ход",
       "title": "Контекст",
       "left": "Осталось {{percent}}% контекста",
       "used": "Использовано {{percent}}%",

@@ -19,7 +19,7 @@ export const MAKI_LAUNCH_SPEC: AcpLaunchSpec = {
   args: ({ model }) => (model ? ['acp', '--model', model] : ['acp']),
   launchesWithModel: true,
   env: {},
-  dialect: { interactionModes: { default: 'build', plan: 'plan' }, reportsSessionCost: true },
+  dialect: { interactionModes: { default: 'build', plan: 'plan' } },
   loginCommand: [],
   account: directoryAccountBinding('XDG_STATE_HOME', (homePath) =>
     join(homePath, '.local', 'state')

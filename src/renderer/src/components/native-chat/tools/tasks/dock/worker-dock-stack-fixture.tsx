@@ -1,3 +1,4 @@
+import type { NativeChatContextUsageSummary } from '../../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import { useRef, useState, type RefObject } from 'react'
 import { NativeChatThreadGoalBanner } from '../../../session/goals/NativeChatThreadGoalBanner'
 import { NativeChatFindBar } from '../../../viewport/find/NativeChatFindBar'
@@ -137,7 +138,9 @@ const noop = () => {}
 const ime = { isComposing: () => false, ownsKeyDown: () => false, reset: noop, setComposing: noop }
 
 /** The real message box, so row edges are measured against what a chat draws. */
-export function RealComposer() {
+export function RealComposer({
+  contextUsage
+}: { contextUsage?: NativeChatContextUsageSummary } = {}) {
   return (
     <NativeChatComposerField
       draftScopeKey="fixture:dock-alignment"
@@ -174,6 +177,7 @@ export function RealComposer() {
       onDictationHoldStart={noop}
       onDictationHoldEnd={noop}
       onSend={noop}
+      contextUsage={contextUsage}
       sessionOptionsSurface={null}
       sessionOptionsSnapshot={[]}
     />

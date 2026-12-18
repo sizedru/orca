@@ -1,3 +1,9 @@
+import {
+  DEFAULT_WATERMARKS,
+  type StructuredAgentSessionSinkWatermarks
+} from './structured-agent-session-sink-drain'
+export type { StructuredAgentSessionSinkWatermarks } from './structured-agent-session-sink-drain'
+export type { LiveTextRead, LiveTextReaders } from './structured-agent-session-sink-snapshots'
 import type { JournalItemEcho } from '../../agent-session-journal/projection/journal-item-echo'
 import { agentJournalItemKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type {
@@ -11,7 +17,10 @@ import type {
   AgentSessionPromptSuggestion,
   AgentSessionTurnActivity
 } from '../../../../shared/agent-session/agent-session-wire'
-import type { AgentSessionContextUsage } from '../../../../shared/agent-session/conversation-context/agent-session-context-usage'
+import type {
+  AgentSessionContextUsage,
+  AgentSessionCost
+} from '../../../../shared/agent-session/conversation-context/agent-session-context-usage'
 import type { StructuredAgentSessionPublishOptions } from './structured-agent-session-dispatch'
 export type { StructuredAgentSessionPublishOptions } from './structured-agent-session-dispatch'
 import type { SqlAgentSessionJournal } from '../../agent-session-journal/journal-sql-store'
@@ -21,6 +30,8 @@ import type { JournalStepOutcome } from '../../agent-session-journal/writing/jou
 import { StructuredAgentSessionSinkQueue } from './structured-agent-session-event-sink-queue'
 import { structuredAgentSessionEphemeralPublications } from './structured-agent-session-ephemeral-publications'
 import type {
+  LiveTextRead,
+  LiveTextReaders,
   StructuredAgentSessionLiveTextSource,
   StructuredAgentSessionSnapshotSource
 } from './structured-agent-session-sink-snapshots'
@@ -67,20 +78,6 @@ export type StructuredAgentSessionItemAppendOptions = StructuredAgentSessionAppe
 }
 
 export type StructuredAgentSessionRevisionOptions = StructuredAgentSessionItemAppendOptions
-
-/** Who a live read is for; a source whose rows only an append reader takes skips the read without one. */
-export type LiveTextReaders = {
-  appends: boolean
-  /** False when no reader is a shown viewer, so a reply's newest text (Claude, Codex) is not read. */
-  shown?: boolean
-  /** The readers as their fan-out reads them; admission needs a row for one of them. */
-  groups?: readonly LiveTextReaders[]
-  /** Whether every reader of a reply's row waits on its save for its append base; replies only. */
-  awaitsBase?: (itemId: string) => boolean
-  /** Whether any reader still takes this row's live text; absent, every one does. */
-  takes?: (itemId: string) => boolean
-}
-export type LiveTextRead = (readers?: LiveTextReaders) => readonly AgentJournalRenderItem[]
 
 /** The row as written, so live text can reuse its placement without saving. */
 export type StructuredAgentSessionItemCommitted = (
@@ -159,6 +156,7 @@ export type StructuredAgentSessionEventSink = StructuredAgentSessionTransitionSi
     snapshotCurrent?(): Promise<void>
     onJournalBound?(listener: () => void): () => void
     journalHistory?(): StructuredAgentSessionHistoryJournal | null
+    initialSessionCost?(): AgentSessionCost | null | undefined
     appendLifecycleBatch?(
       settlementId: string,
       mutations: readonly JournalLifecycleIdentityMutationInput[],
@@ -176,6 +174,7 @@ export type StructuredAgentSessionEventSink = StructuredAgentSessionTransitionSi
 
 export type StructuredAgentSessionEventTarget = {
   journal: SqlAgentSessionJournal
+  initialSessionCost?: AgentSessionCost
   fence: number
   publish: (activity?: AgentSessionTurnActivity | null) => void
   publishPromptSuggestion?: (suggestion: AgentSessionPromptSuggestion | null) => void
@@ -204,23 +203,9 @@ export type DeferredStructuredAgentSessionEventSink = {
   state(): StructuredAgentSessionSinkState
 }
 
-export type StructuredAgentSessionSinkWatermarks = {
-  pauseQueuedBytes: number
-  lowQueuedBytes: number
-  pauseQueuedOperations: number
-  lowQueuedOperations: number
-}
-
 export type StructuredAgentSessionReadingControl = {
   pauseReading(): void
   resumeReading(): void
-}
-
-const DEFAULT_WATERMARKS: StructuredAgentSessionSinkWatermarks = {
-  pauseQueuedBytes: 16 * 1024 * 1024,
-  lowQueuedBytes: 8 * 1024 * 1024,
-  pauseQueuedOperations: 512,
-  lowQueuedOperations: 256
 }
 
 export function createDeferredStructuredAgentSessionEventSink(deps: {
@@ -304,6 +289,7 @@ export function createDeferredStructuredAgentSessionEventSink(deps: {
       snapshotCurrent: queue.snapshots.settled,
       onJournalBound: queue.onJournalBound,
       journalHistory: queue.journalHistory,
+      initialSessionCost: queue.initialSessionCost,
       appendLifecycleBatch: (settlementId, mutations) => {
         const admission = appendLifecycleBatch(settlementId, mutations)
         if (!admission.accepted) {

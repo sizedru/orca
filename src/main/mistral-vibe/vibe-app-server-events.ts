@@ -45,6 +45,7 @@ export function handleVibeNotification(
     if (method === 'runtime/updated') {
       if (params.sessionId === owner.session.id) {
         owner.permissions.observe(params.runtime)
+        owner.observeModels(params.runtime)
       }
       return
     }
@@ -182,25 +183,41 @@ export function handleVibeNotification(
           ? owner.session
           : (owner.childSessions.get(sessionId) ?? owner.childSummaries.get(sessionId))
       const turnId = owner.lastTurns.get(sessionId)
-      if (session && turnId) {
-        owner.usage.record({
-          sessionId,
-          turnId,
-          at: vibeNumber(params.emittedAt),
-          cwd: typeof session.cwd === 'string' ? session.cwd : null,
-          model: typeof session.model === 'string' ? session.model : null,
-          counts: {
-            inputTokens: vibeNumber(stats.sessionPromptTokens),
-            outputTokens: vibeNumber(stats.sessionCompletionTokens),
-            cachedInputTokens: vibeNumber(stats.sessionCachedTokens)
-          }
-        })
-      }
+      const delta =
+        session && turnId
+          ? owner.usage.record({
+              sessionId,
+              turnId,
+              at: vibeNumber(params.emittedAt),
+              cwd: typeof session.cwd === 'string' ? session.cwd : null,
+              model: typeof session.model === 'string' ? session.model : null,
+              counts: {
+                inputTokens: vibeNumber(stats.sessionPromptTokens),
+                outputTokens: vibeNumber(stats.sessionCompletionTokens),
+                cachedInputTokens: vibeNumber(stats.sessionCachedTokens)
+              }
+            })
+          : undefined
+      const promptId = turnId ? owner.turnIdentities.get(turnId) : undefined
       owner.update(
         {
           sessionUpdate: 'usage_update',
           used: vibeNumber(stats.contextTokens),
-          size: vibeNumber(params.contextWindow)
+          size: vibeNumber(params.contextWindow),
+          ...(delta && promptId && sessionId === owner.session.id
+            ? {
+                _meta: {
+                  orcaVibeTurn: promptId,
+                  orcaStepUsage: {
+                    model: owner.pricingModel(delta.model),
+                    inputTokens: delta.inputTokens,
+                    outputTokens: delta.outputTokens,
+                    cachedInputTokens: delta.cachedInputTokens,
+                    totalTokens: delta.totalTokens
+                  }
+                }
+              }
+            : {})
         },
         sessionId
       )

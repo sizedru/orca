@@ -1,6 +1,19 @@
 import type { AgentJournalRenderItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { ClaudeJournalSnapshot } from '../../../claude/subagents/claude-subagent-journaled-identities'
-import type { LiveTextReaders } from './structured-agent-session-event-sink'
+
+/** Who a live read is for; a source whose rows only an append reader takes skips the read without one. */
+export type LiveTextReaders = {
+  appends: boolean
+  /** False when no reader is a shown viewer, so a reply's newest text (Claude, Codex) is not read. */
+  shown?: boolean
+  /** The readers as their fan-out reads them; admission needs a row for one of them. */
+  groups?: readonly LiveTextReaders[]
+  /** Whether every reader of a reply's row waits on its save for its append base; replies only. */
+  awaitsBase?: (itemId: string) => boolean
+  /** Whether any reader still takes this row's live text; absent, every one does. */
+  takes?: (itemId: string) => boolean
+}
+export type LiveTextRead = (readers?: LiveTextReaders) => readonly AgentJournalRenderItem[]
 
 /** How a conversation's owner delivers saved facts and holds reading across a replacement. */
 export type StructuredAgentSessionSnapshotRecipient = {

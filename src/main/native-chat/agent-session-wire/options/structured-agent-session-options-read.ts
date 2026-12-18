@@ -134,7 +134,7 @@ export async function readStructuredAgentSessionOptions(
   const capabilities = agents.capabilities(agent)
   const restingOptions = await atRest()
   const recovery = await readStructuredSessionRecovery(session, context, sessionId)
-  const contextInputs = await readSessionContextInputs(session, agent, capabilities)
+  const contextInputs = await readSessionContextInputs(session, capabilities)
   const [floor, goalSource, contextUsage] = contextInputs
   const contextFloor = floor ? { contextFloor: floor } : {}
   if (live && fillsLiveModelsFromCatalog(agent)) {

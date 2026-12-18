@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { antigravityDevCommand } from '../../../antigravity/antigravity-dev-command'
+import { ANTIGRAVITY_WRAPPER_COMMAND } from '../../../../shared/agent-launch/catalog/acp-chat-command-display'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
 import { abortSignalWithTimeout } from '../../../lib/abort-signal-with-timeout'
 import {
@@ -126,16 +127,13 @@ export function buildAntigravityHostProbeEnv(
   return { ...env, ...ANTIGRAVITY_PROBE_ENV }
 }
 
-/** Resolve host `agy` on PATH first, then in its native Windows/POSIX installer folders. */
-export async function resolveAntigravityHostProgram(
-  command: string,
-  options: {
-    platform: NodeJS.Platform
-    env: NodeJS.ProcessEnv
-    resolveCommand?: typeof resolveCommandOnLocalPath
-  }
-): Promise<string | null> {
-  const program = antigravityDevCommand(options.platform) ?? command
+/** Resolve the quota wrapper before running a version or usage probe. */
+export async function resolveAntigravityHostProgram(options: {
+  platform: NodeJS.Platform
+  env: NodeJS.ProcessEnv
+  resolveCommand?: typeof resolveCommandOnLocalPath
+}): Promise<string | null> {
+  const program = (await antigravityDevCommand(options.platform)) ?? ANTIGRAVITY_WRAPPER_COMMAND
   return (options.resolveCommand ?? resolveCommandOnLocalPath)(program, {
     platform: options.platform,
     env: envWithInstallDirectoriesOnPath(options.env, options.platform)
@@ -220,18 +218,15 @@ export type HostAntigravityRunner = {
   verifyVersion: () => Promise<AntigravityVersionCheck>
 }
 
-export async function prepareHostAntigravityRunner(
-  command: string,
-  options: {
-    platform?: NodeJS.Platform
-    resolveEnvironment?: () => Promise<NodeJS.ProcessEnv>
-    resolveCommand?: typeof resolveCommandOnLocalPath
-    runCommand?: typeof runProcess
-    networkProxySettings?: NetworkProxySettings
-    signal?: AbortSignal
-    now?: () => number
-  }
-): Promise<HostAntigravityRunner | null> {
+export async function prepareHostAntigravityRunner(options: {
+  platform?: NodeJS.Platform
+  resolveEnvironment?: () => Promise<NodeJS.ProcessEnv>
+  resolveCommand?: typeof resolveCommandOnLocalPath
+  runCommand?: typeof runProcess
+  networkProxySettings?: NetworkProxySettings
+  signal?: AbortSignal
+  now?: () => number
+}): Promise<HostAntigravityRunner | null> {
   const platform = options.platform ?? process.platform
   const now = options.now ?? Date.now
   // Why the env agent launches use: agy lives on the login-shell or saved Windows PATH, not Electron's.
@@ -239,7 +234,7 @@ export async function prepareHostAntigravityRunner(
     await (options.resolveEnvironment ?? hostShellEnvironment)(),
     platform
   )
-  const program = await resolveAntigravityHostProgram(command, {
+  const program = await resolveAntigravityHostProgram({
     platform,
     env,
     resolveCommand: options.resolveCommand

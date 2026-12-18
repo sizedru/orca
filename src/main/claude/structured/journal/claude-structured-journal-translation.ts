@@ -47,8 +47,8 @@ export function createClaudeJournalTranslator(
   const coverage = createClaudeFinalOutputCoverage(deps.sink)
   deps = { ...deps, sink: coverage.sink }
   const delivery = deps.delivery ?? new ClaudeJournalBoundDelivery(deps.sink)
-  const tools = new Map<string, ClaudeToolUse>()
   const turnScope = () => turn.turnScope
+  const tools = new Map<string, ClaudeToolUse>()
   const prompts = new ClaudeJournalPrompts({
     ...deps,
     turnScope,
@@ -144,6 +144,7 @@ export function createClaudeJournalTranslator(
     ...messageContext,
     prompts,
     context,
+    resultCost: deps.resultCost,
     goalBackgroundWork: deps.goalBackgroundWork ?? (() => 'unverifiable'),
     acceptStartupFailure: deps.acceptStartupFailure,
     steerAwaitingEcho: deps.steerAwaitingEcho ?? (() => false)

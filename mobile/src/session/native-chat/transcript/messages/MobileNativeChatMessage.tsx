@@ -171,6 +171,7 @@ function MobileNativeChatMessageImpl({
       startedAt={turnStatus.startedAt}
       workedSeconds={turnStatus.workedSeconds}
       verdict={turnStatus.verdict}
+      cost={turnStatus.cost}
       expanded={turnExpanded ?? false}
       fontScale={fontScale}
       onToggleExpanded={turnKey && onToggleTurn ? () => onToggleTurn(turnKey) : undefined}

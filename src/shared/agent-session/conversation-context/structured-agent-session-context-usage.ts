@@ -4,6 +4,7 @@ import {
   contextTokensFromUsage,
   type AgentSessionContextUsage,
   type AgentSessionCost,
+  type AgentSessionTurnCost,
   type AgentSessionContextUsageCategory,
   type AgentSessionContextUsed,
   type AgentSessionContextWindow
@@ -23,6 +24,7 @@ export type StructuredAgentContextUsage = {
   /** Rounded and unclamped, so an over-limit session reads above 100. */
   percentage: number | null
   cost?: AgentSessionCost
+  turnCost?: AgentSessionTurnCost
   /** True when the count comes from the last response rather than a report. */
   estimated: boolean
   /** The provider's breakdown; empty for an estimate. */
@@ -39,11 +41,15 @@ export function latestStructuredAgentContextFacts(
   let used: { sequence: number; fact: AgentSessionContextUsed } | null = null
   let window: { sequence: number; fact: AgentSessionContextWindow } | null = null
   let cost: { sequence: number; fact: AgentSessionCost } | null = null
+  let turnCost: { sequence: number; fact: AgentSessionTurnCost } | null = null
   for (const item of items) {
     if (isAgentSessionContextClear(item.body) && item.sequence > minimumSequence) {
       minimumSequence = item.sequence
       if (cost && cost.sequence <= minimumSequence) {
         cost = null
+      }
+      if (turnCost && turnCost.sequence <= minimumSequence) {
+        turnCost = null
       }
       if (used && used.sequence <= minimumSequence) {
         used = null
@@ -59,6 +65,9 @@ export function latestStructuredAgentContextFacts(
     if (facts?.cost && (cost === null || item.sequence >= cost.sequence)) {
       cost = { sequence: item.sequence, fact: facts.cost }
     }
+    if (facts?.turnCost && (turnCost === null || item.sequence >= turnCost.sequence)) {
+      turnCost = { sequence: item.sequence, fact: facts.turnCost }
+    }
     if (facts?.used && (used === null || item.sequence >= used.sequence)) {
       used = { sequence: item.sequence, fact: facts.used }
     }
@@ -69,7 +78,8 @@ export function latestStructuredAgentContextFacts(
   return {
     ...(used ? { used: used.fact } : {}),
     ...(window ? { window: window.fact } : {}),
-    ...(cost ? { cost: cost.fact } : {})
+    ...(cost ? { cost: cost.fact } : {}),
+    ...(turnCost ? { turnCost: turnCost.fact } : {})
   }
 }
 
@@ -126,8 +136,14 @@ function mergeLiveContextUsage(
     live.cost && (!persisted.cost || live.cost.capturedAt >= persisted.cost.capturedAt)
       ? live.cost
       : persisted.cost
+  const turnCost =
+    live.turnCost &&
+    (!persisted.turnCost || live.turnCost.capturedAt >= persisted.turnCost.capturedAt)
+      ? live.turnCost
+      : persisted.turnCost
   return {
     ...(cost ? { cost } : {}),
+    ...(turnCost ? { turnCost } : {}),
     ...(used ? { used } : {}),
     ...(window ? { window } : {})
   }
@@ -136,12 +152,16 @@ function mergeLiveContextUsage(
 function summarizeStructuredAgentContextFacts({
   used: fact,
   window,
-  cost
+  cost,
+  turnCost
 }: AgentSessionContextUsage): StructuredAgentContextUsage | null {
-  const costFact = cost ? { cost } : {}
+  const costFacts = {
+    ...(cost ? { cost } : {}),
+    ...(turnCost ? { turnCost } : {})
+  }
   if (fact?.kind === 'report') {
     return {
-      ...costFact,
+      ...costFacts,
       usedTokens: fact.usedTokens,
       windowTokens: fact.windowTokens,
       percentage: fact.percentage,
@@ -151,7 +171,7 @@ function summarizeStructuredAgentContextFacts({
   }
   if (fact?.kind === 'percentage') {
     return {
-      ...costFact,
+      ...costFacts,
       usedTokens: null,
       windowTokens: null,
       percentage: Math.round(fact.percentage),
@@ -160,9 +180,9 @@ function summarizeStructuredAgentContextFacts({
     }
   }
   if (fact?.kind !== 'estimate' || !window) {
-    return cost
+    return cost || turnCost
       ? {
-          cost,
+          ...costFacts,
           usedTokens: null,
           windowTokens: null,
           percentage: null,
@@ -173,7 +193,7 @@ function summarizeStructuredAgentContextFacts({
   }
   const usedTokens = contextTokensFromUsage(fact.usage)
   return {
-    ...costFact,
+    ...costFacts,
     usedTokens,
     windowTokens: window.tokens,
     percentage: Math.round((usedTokens / window.tokens) * 100),

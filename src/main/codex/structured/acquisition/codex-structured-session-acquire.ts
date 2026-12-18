@@ -94,10 +94,10 @@ export async function acquireCodexStructuredSession(input: {
     acquisitionId: acquisitionGeneration,
     deps,
     primaryThreadId: () => primaryThreadId,
+    sessions,
     dispatchEchoes,
     subagentExecutions,
-    prompts: acquisition.prompts,
-    connection: () => acquisition.connection
+    acquisition
   })
   let sharedServer = (): boolean => false
   const spawnIdentity = codexSpawnedProcessIdentity(acquireInput, deps, () => sharedServer())

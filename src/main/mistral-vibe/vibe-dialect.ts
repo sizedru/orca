@@ -13,6 +13,12 @@ export const VIBE_DIALECT: AcpDialect = {
   reactiveWakeups: true,
   clientCapabilities: { elicitation: { form: {} } },
   notification(method, value) {
+    if (method === 'session/update') {
+      const event = readAcpSessionEvent(value)
+      const update = event?.kind === 'known' ? event.notification.update : undefined
+      const turn = update?.sessionUpdate === 'usage_update' ? update._meta?.orcaVibeTurn : undefined
+      return typeof turn === 'string' ? { disposition: 'map', turn } : undefined
+    }
     if (!method.startsWith('_vibe/')) {
       return undefined
     }

@@ -1,3 +1,5 @@
+import type { AgentSessionTurnCost } from '../../../../../../src/shared/agent-session/conversation-context/agent-session-context-usage'
+import { formatTurnCost } from '../../../../../../src/shared/native-chat/native-chat-context-usage-summary'
 import { MobileBotAvatar } from '../../../../bots/MobileBotAvatar'
 import { MobileNativeChatBotIdentityContext } from '../../mobile-native-chat-bot-identity'
 import { useContext, useState } from 'react'
@@ -37,6 +39,7 @@ export function MobileNativeChatTurnStatus({
   startedAt,
   workedSeconds,
   verdict,
+  cost,
   expanded = false,
   fontScale = 1,
   onToggleExpanded,
@@ -47,6 +50,7 @@ export function MobileNativeChatTurnStatus({
   startedAt: number | null
   workedSeconds?: number | null
   verdict?: AgentTurnOutcome
+  cost?: AgentSessionTurnCost
   expanded?: boolean
   fontScale?: number
   onToggleExpanded?: () => void
@@ -61,9 +65,10 @@ export function MobileNativeChatTurnStatus({
   const bot = useContext(MobileNativeChatBotIdentityContext)
   const settled = workedSeconds != null || Boolean(pendingLabel)
   const elapsedSeconds = useElapsedSeconds(startedAt, !settled)
-  const label =
+  const statusLabel =
     pendingLabel ??
     formatMobileNativeChatTurnStatusLabel({ workedSeconds, elapsedSeconds, verdict }, t)
+  const label = cost ? `${statusLabel} · ${formatTurnCost(cost)}` : statusLabel
   const nameScale =
     fontScale !== 1
       ? scaledType(
@@ -103,7 +108,7 @@ export function MobileNativeChatTurnStatus({
         accessibilityLabel={
           bot
             ? `${bot.name}, ${label}, ${nativeChatTurnStatusCopy(t).toggleDetails}`
-            : nativeChatTurnStatusCopy(t).toggleDetails
+            : `${label}, ${nativeChatTurnStatusCopy(t).toggleDetails}`
         }
       >
         {identity}

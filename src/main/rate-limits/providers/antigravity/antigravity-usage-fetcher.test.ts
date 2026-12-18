@@ -110,13 +110,13 @@ it('spawns nothing when agy is not on PATH', async () => {
   expect(limits.usageMetadata?.failureKind).toBe('cli-unavailable')
 })
 
-it('discovers native Windows agy in LOCALAPPDATA when absent from PATH and scrubs lowercase updater env', async () => {
+it('discovers the Windows Antigravity wrapper in LOCALAPPDATA and scrubs lowercase updater env', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'agy-win-discovery-'))
   try {
     const emptyBin = path.join(root, 'empty-bin')
     const localAppData = path.join(root, 'LocalAppData')
     const agyBinDir = path.join(localAppData, 'agy', 'bin')
-    const agyExe = path.join(agyBinDir, 'agy.exe')
+    const agyExe = path.join(agyBinDir, 'agy-dev.exe')
     await mkdir(emptyBin, { recursive: true })
     await mkdir(agyBinDir, { recursive: true })
     await writeFile(agyExe, '')

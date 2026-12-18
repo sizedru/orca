@@ -75,6 +75,7 @@ export class VibeAppServerCalls {
           await replayVibeHistory(this.state, this.request, vibeString(this.state.session.id))
         }
         const runtime = await readVibeRuntime(this.request, this.state.session.id)
+        this.state.observeModels(runtime)
         const skills = vibeObjects(runtime.skills)
         this.state.update({
           sessionUpdate: 'available_commands_update',

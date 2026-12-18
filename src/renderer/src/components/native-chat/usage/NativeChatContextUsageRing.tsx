@@ -7,6 +7,7 @@ import {
   contextUsageRingReadout,
   formatContextTokenCount,
   formatSessionCost,
+  formatTurnCost,
   keyContextUsageRows,
   type NativeChatContextUsageSummary
 } from '../../../../../shared/native-chat/native-chat-context-usage-summary'
@@ -234,6 +235,47 @@ export function NativeChatContextUsageRing({
                   {t('components.native-chat.contextUsage.costTitle', 'Session cost')}
                 </span>
                 <span className="tabular-nums text-foreground">{costText}</span>
+              </div>
+            ) : null}
+            {usage.turnCost ? (
+              <div className="mt-3 text-xs">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-muted-foreground">
+                    {t('components.native-chat.contextUsage.lastTurnCost', 'Last turn')}
+                  </span>
+                  <span className="tabular-nums text-foreground">
+                    {formatTurnCost(usage.turnCost, intlLocale)}
+                  </span>
+                </div>
+                {usage.turnCost.tokens ? (
+                  <dl className="mt-1 space-y-1 text-muted-foreground">
+                    {(
+                      [
+                        [
+                          t('components.native-chat.contextUsage.freshInput', 'Uncached input'),
+                          usage.turnCost.tokens.freshInput
+                        ],
+                        [
+                          t('components.native-chat.contextUsage.output', 'Output tokens'),
+                          usage.turnCost.tokens.output
+                        ],
+                        [
+                          t('components.native-chat.contextUsage.cacheRead', 'Cache read'),
+                          usage.turnCost.tokens.cacheRead
+                        ],
+                        [
+                          t('components.native-chat.contextUsage.cacheWrite', 'Cache write'),
+                          usage.turnCost.tokens.cacheWrite
+                        ]
+                      ] as const
+                    ).map(([name, count]) => (
+                      <div key={name} className="flex items-baseline justify-between gap-3">
+                        <dt>{name}</dt>
+                        <dd className="tabular-nums">{formatContextTokenCount(count)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
               </div>
             ) : null}
             {counted.length > 0 ? <ContextUsageRowList rows={counted} className="mt-3" /> : null}

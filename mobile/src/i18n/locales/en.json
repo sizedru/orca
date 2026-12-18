@@ -3811,6 +3811,8 @@
       "acceptPromptSuggestion": "Accept suggestion"
     },
     "contextUsage": {
+      "sessionCost": "Session cost",
+      "lastTurnCost": "Last turn",
       "title": "Context",
       "left": "{{percent}}% context left",
       "used": "{{percent}}% used",

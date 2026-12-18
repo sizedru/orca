@@ -57,7 +57,7 @@ export class VibeLiveUsage {
     cwd: string | null
     at: number
     counts: Counts
-  }): void {
+  }): MistralVibeUsageParsedEvent | undefined {
     const previous = this.latest.get(input.sessionId) ?? zero
     if (
       input.counts.inputTokens < previous.inputTokens ||
@@ -92,6 +92,7 @@ export class VibeLiveUsage {
       totalTokens: inputTokens + outputTokens
     }
     this.pending = this.pending.then(() => this.writeEvent(event)).catch(this.failed)
+    return event
   }
 
   private async writeEvent(event: MistralVibeUsageParsedEvent): Promise<void> {

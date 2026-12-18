@@ -1,3 +1,4 @@
+import { ClaudeResultCost } from '../../context-usage/claude-result-cost'
 import {
   bindClaudeContextUsageCapture,
   type ClaudeContextUsageCaptureOptions
@@ -33,6 +34,7 @@ export function createClaudeSessionJournalTranslator(
     ? createClaudeJournalTranslator({
         sink,
         delivery: attempt.delivery,
+        resultCost: new ClaudeResultCost(sink, () => currentSession()?.reportedOptions.model),
         account: () => attempt.launch?.account,
         externalAuth: () => currentSession()?.usesExternalAuth === true,
         model: () => {

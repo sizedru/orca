@@ -52,7 +52,7 @@ export function createCodexJournalTranslatorWriters(deps: CodexJournalTranslator
     (threadId, turnId) => genericFrames.suppress(threadId, turnId),
     (threadId) => executions.label(threadId)
   )
-  const contextUsage = new CodexContextUsageTracker(deps.sink)
+  const contextUsage = new CodexContextUsageTracker(deps.sink, deps.model)
   let readActivity = createCodexProviderActivityReader()
   const resetActivity = (threadId: string): void => {
     if (threadId === primaryThreadId()) {

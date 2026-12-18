@@ -127,7 +127,12 @@ function slotsFor(expanded: ReadonlySet<string>) {
     turnStatuses: {
       active: null,
       completedByTurn: {
-        ask: { startedAt: start, thinking: false, workedSeconds: 251 },
+        ask: {
+          startedAt: start,
+          thinking: false,
+          workedSeconds: 251,
+          cost: { amount: 0.134, source: 'openrouter', currency: 'USD', capturedAt: start }
+        },
         woken: { startedAt: start + 300_000, thinking: false, workedSeconds: 465 }
       }
     },

@@ -1,3 +1,6 @@
+import { agentJournalItemKey } from '../../../../shared/agent-session/journal/agent-session-journal-item-key'
+import { writeAgentJournalTurnRow } from '../../../native-chat/agent-session-timeline/agent-journal-turn-row-revision'
+import type { ClaudeResultCost } from '../../context-usage/claude-result-cost'
 import { writeClaudeTerminalFailure } from './claude-terminal-failure'
 import { endClaudeStreams } from './claude-open-stream-endings'
 import { claudeResultEndedStepEarly, claudeResultOutcome } from '../turns/claude-result-outcome'
@@ -34,6 +37,7 @@ export type ClaudeResultJournalContext = Pick<
 > & {
   prompts: ClaudeJournalPrompts
   context: ClaudeContextFacts
+  resultCost?: ClaudeResultCost
   goalBackgroundWork: () => ClaudeGoalBackgroundWork
   acceptStartupFailure?: ClaudeJournalTranslatorDeps['acceptStartupFailure']
   steerAwaitingEcho: () => boolean
@@ -63,6 +67,7 @@ export function journalClaudeResult(
     turn,
     prompts,
     context,
+    resultCost,
     assistantFailures,
     usageLimits,
     threadGoal,
@@ -95,6 +100,10 @@ export function journalClaudeResult(
     return
   }
   // Orca interrupted the retries of a rejected credential, so the cut-short result is that failure.
+  const cost =
+    settlesTurn && endedTurnIdentity
+      ? resultCost?.record(message, agentJournalItemKey(endedTurnIdentity), observedAt)
+      : undefined
   const authRetry =
     settlesTurn && !command ? assistantFailures.takeAuthFailure(turnId, message) : null
   if (
@@ -114,6 +123,14 @@ export function journalClaudeResult(
       String(message.session_id),
       observedAt
     )
+    if (cost && endedTurnIdentity) {
+      writeAgentJournalTurnRow(
+        sink,
+        { identity: endedTurnIdentity },
+        { contextUsage: cost },
+        { publish: true }
+      )
+    }
     turn.holdForSteer(claudeTurnEndForResult(message, observedAt))
     return
   }
@@ -191,7 +208,8 @@ export function journalClaudeResult(
         (authFailure ? { ...end, state: 'completed', outcome: 'failure' } : end),
       stopCheck && !commandResult
         ? { check: stopCheck, end: claudeTurnEndForResult(message, observedAt, true) }
-        : undefined
+        : undefined,
+      cost
     )
     streamedBlocks.clear()
     streamedText.settle()

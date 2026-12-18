@@ -1,4 +1,18 @@
 import type * as events from './structured-agent-session-event-sink'
+export type StructuredAgentSessionSinkWatermarks = {
+  pauseQueuedBytes: number
+  lowQueuedBytes: number
+  pauseQueuedOperations: number
+  lowQueuedOperations: number
+}
+
+export const DEFAULT_WATERMARKS: StructuredAgentSessionSinkWatermarks = {
+  pauseQueuedBytes: 16 * 1024 * 1024,
+  lowQueuedBytes: 8 * 1024 * 1024,
+  pauseQueuedOperations: 512,
+  lowQueuedOperations: 256
+}
+
 export const MAX_PRE_CONTROL_OPERATIONS = 1_024
 export const MAX_PRE_CONTROL_BYTES = 32 * 1024 * 1024
 
@@ -30,7 +44,7 @@ export function settleSinkDrainWaiters(
 }
 
 export type StructuredAgentSessionSinkQueueDeps = {
-  watermarks: events.StructuredAgentSessionSinkWatermarks
+  watermarks: StructuredAgentSessionSinkWatermarks
   onFailed?: (error: unknown) => void
   onWorkChanged?: () => void
   readingControl?: events.StructuredAgentSessionReadingControl

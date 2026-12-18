@@ -1,4 +1,7 @@
-import type { AgentSessionCost } from '../agent-session/conversation-context/agent-session-context-usage'
+import type {
+  AgentSessionCost,
+  AgentSessionTurnCost
+} from '../agent-session/conversation-context/agent-session-context-usage'
 import type { AgentSessionCompactionTokens } from '../agent-session/conversation-context/agent-session-compaction'
 import type { StructuredAgentContextUsage } from '../agent-session/conversation-context/structured-agent-session-context-usage'
 
@@ -9,6 +12,7 @@ export type NativeChatContextUsageSummary = {
   windowTokens: number | null
   percentage: number | null
   cost?: AgentSessionCost
+  turnCost?: AgentSessionTurnCost
   estimated: boolean
   /** Largest first, as a share of the window; empty rows are dropped, and deferred rows sit outside the used total. */
   rows: readonly { name: string; tokens: number; percentage: number; deferred?: true }[]
@@ -49,6 +53,7 @@ export function summarizeContextUsage(
 ): NativeChatContextUsageSummary {
   return {
     ...(usage.cost ? { cost: usage.cost } : {}),
+    ...(usage.turnCost ? { turnCost: usage.turnCost } : {}),
     usedTokens: usage.usedTokens,
     windowTokens: usage.windowTokens,
     percentage: usage.percentage,
@@ -77,26 +82,53 @@ export function keyContextUsageRows(
   })
 }
 
-/** `$1.23`, or `1,23 €` by locale; an unknown currency code falls back to `12.34 XYZ`.
- * Keeps the currency's own minor digits (KWD shows 3), widened to 4 for amounts under 1. */
-export function formatSessionCost(cost: AgentSessionCost, locale?: string): string {
-  const amount = Number.isFinite(cost.amount) ? Math.max(0, cost.amount) : 0
-  if (!/^[A-Z]{3}$/.test(cost.currency)) {
-    return `${roundCostAmount(amount)} ${cost.currency}`
+function formatCurrencyAmount(rawAmount: number, currency: string, locale?: string): string {
+  const amount = Number.isFinite(rawAmount) ? Math.max(0, rawAmount) : 0
+  if (!/^[A-Z]{3}$/.test(currency)) {
+    return `${roundCostAmount(amount)} ${currency}`
   }
   try {
     const currencyDigits = new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: cost.currency
+      currency
     }).resolvedOptions().maximumFractionDigits
     return new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: cost.currency,
+      currency,
       maximumFractionDigits: Math.max(currencyDigits ?? 2, amount < 1 ? 4 : 2)
     }).format(amount)
   } catch {
-    return `${roundCostAmount(amount)} ${cost.currency}`
+    return `${roundCostAmount(amount)} ${currency}`
   }
+}
+
+/** `$1.23`, `$0.0327 (OR)`, or `$0.566 (+$0.134 (OR))` for mixed reported + estimated sessions.
+ * Keeps the currency's own minor digits (KWD shows 3), widened to 4 for amounts under 1. */
+export function formatSessionCost(cost: AgentSessionCost, locale?: string): string {
+  const estimated =
+    typeof cost.estimatedAmount === 'number' &&
+    Number.isFinite(cost.estimatedAmount) &&
+    cost.estimatedAmount > 0
+      ? cost.estimatedAmount
+      : 0
+  if (cost.source === 'openrouter') {
+    return `${formatCurrencyAmount(cost.amount, cost.currency, locale)} (OR)`
+  }
+  if (estimated > 0) {
+    const estText = `${formatCurrencyAmount(estimated, 'USD', locale)} (OR)`
+    return cost.amount > 0
+      ? `${formatCurrencyAmount(cost.amount, cost.currency, locale)} (+${estText})`
+      : estText
+  }
+  return formatCurrencyAmount(cost.amount, cost.currency, locale)
+}
+
+export function formatTurnCost(turnCost: AgentSessionTurnCost, locale?: string): string {
+  if (turnCost.amount === null) {
+    return '—'
+  }
+  const formatted = formatCurrencyAmount(turnCost.amount, turnCost.currency, locale)
+  return turnCost.source === 'openrouter' ? `${formatted} (OR)` : formatted
 }
 
 /** Rounds to micro-units so a raw float never leaks into the label (`0.30000000000000004`). */

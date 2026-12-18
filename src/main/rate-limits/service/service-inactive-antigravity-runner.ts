@@ -1,7 +1,6 @@
 import { hasReachedAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
 import { ANTIGRAVITY_MIN_INACTIVE_USAGE_VERSION } from '../providers/antigravity/antigravity-inactive-account-usage'
-import { antigravityCommandName } from '../providers/antigravity/antigravity-usage-command'
 import { prepareHostAntigravityRunner } from '../providers/antigravity/antigravity-usage-host-program'
 import { INACTIVE_FETCH_DEBOUNCE_MS, MIN_REFETCH_MS } from './service-types'
 
@@ -24,7 +23,7 @@ export async function prepareInactiveRunner(
   isCancelled: () => boolean,
   onVersionRejected?: (status: 'old-agy' | 'failed') => void
 ) {
-  const runner = await prepareHostAntigravityRunner(antigravityCommandName(), {
+  const runner = await prepareHostAntigravityRunner({
     networkProxySettings: host.networkProxySettings(),
     signal
   })

@@ -108,6 +108,8 @@ export class StructuredAgentSessionSinkQueue {
 
   journalHistory = (): StructuredAgentSessionHistoryJournal | null => this.target?.journal ?? null
 
+  initialSessionCost = () => (this.target ? (this.target.initialSessionCost ?? null) : undefined)
+
   observeSettledTurns = (listener: (turnItemIds: readonly string[]) => void): (() => void) => {
     const registered = (turnItemIds: readonly string[]) => listener(turnItemIds)
     this.settledTurnListeners.add(registered)

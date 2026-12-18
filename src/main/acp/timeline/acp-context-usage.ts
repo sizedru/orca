@@ -10,7 +10,20 @@ import type {
 
 import type { AcpDialect, AcpDialectNotification } from '../acp-dialects/acp-dialect'
 import { AgentSessionCostSchema } from '../../../shared/agent-session/conversation-context/agent-session-context-usage-schema'
-import type { SessionUpdate, UsageUpdate } from '../generated/acp-protocol.generated'
+import { BoundedMap } from '../../../shared/collections/bounded-map'
+import {
+  extractAcpPromptResultSlices,
+  extractAcpUsageUpdateMeta,
+  extractGrokTurnCompletedSlices,
+  type PricedTokenSlice
+} from '../../usage-pricing/acp-turn-usage-extractor'
+import { resolveModelPricingRate } from '../../usage-pricing/models-dev-catalog-service'
+import { SessionCostAccumulator } from '../../usage-pricing/session-cost-accumulator'
+import type {
+  PromptResponse,
+  SessionUpdate,
+  UsageUpdate
+} from '../generated/acp-protocol.generated'
 
 export class AcpContextTimeline {
   loading = false
@@ -19,6 +32,71 @@ export class AcpContextTimeline {
   private lastEmitted?: { turn: string | undefined; usage: AgentSessionContextUsage }
   private responded = false
   private reportsUsed = false
+  private readonly costs = new SessionCostAccumulator()
+  private readonly turnFallback = new BoundedMap<string, PricedTokenSlice[]>({ maxEntries: 64 })
+  private readonly modelHints = new BoundedMap<string, string>({ maxEntries: 64 })
+  private lastTurn?: string
+  private model: () => string | undefined = () => undefined
+
+  bindCost(
+    sink: Parameters<SessionCostAccumulator['bindJournal']>[0],
+    model?: () => string | undefined
+  ): void {
+    this.model = model ?? this.model
+    this.costs.bindJournal(sink)
+  }
+
+  complete(turn: string): void {
+    this.lastEmitted = undefined
+    this.lastTurn = turn
+    this.turnFallback.delete(turn)
+    this.modelHints.delete(turn)
+  }
+
+  collectCompletion(params: unknown, turn: string): void {
+    const update =
+      params && typeof params === 'object' && 'update' in params ? params.update : undefined
+    const slices = extractGrokTurnCompletedSlices(update, this.turnModel(turn))
+    if (slices.length > 0) {
+      this.turnFallback.set(turn, slices)
+    }
+  }
+
+  private turnModel(turn?: string): string | null {
+    return (turn ? this.modelHints.get(turn) : undefined) ?? this.model() ?? null
+  }
+
+  recordUpdate(
+    update: UsageUpdate,
+    at: number,
+    join: ProviderTimelineJoin
+  ): ProviderTimelineEvent[] {
+    const usage = acpWindowUsage(update, at)
+    const turn = join.turn ?? this.lastTurn
+    const meta = extractAcpUsageUpdateMeta(update._meta, this.model() ?? null)
+    if (turn && meta.modelHint) {
+      this.modelHints.set(turn, meta.modelHint)
+    }
+    const wireCost = readReportedCost(update, at)
+    const reported = wireCost
+      ? this.costs.recordCumulativeReported({
+          ...wireCost,
+          turnKey: turn
+        })
+      : null
+    if (turn && meta.slices.length > 0 && !meta.accumulateSteps) {
+      this.turnFallback.set(turn, meta.slices)
+    }
+    const priced = meta.accumulateSteps
+      ? this.costs.recordTurnTokens({
+          turnKey: turn,
+          slices: meta.slices,
+          accumulateSteps: true,
+          capturedAt: at
+        })
+      : null
+    return this.update({ ...usage, ...reported, ...priced }, { ...join, ...(turn ? { turn } : {}) })
+  }
 
   beginLoad(hasPrompt = false): void {
     if (hasPrompt || this.loading) {
@@ -39,10 +117,6 @@ export class AcpContextTimeline {
     return replayed ? this.update(replayed.usage, replayed.join) : []
   }
 
-  clearEmitted(): void {
-    this.lastEmitted = undefined
-  }
-
   models(
     models: unknown,
     at: number,
@@ -53,16 +127,39 @@ export class AcpContextTimeline {
     return tokens === undefined ? [] : this.update({ window: { tokens, capturedAt: at } }, join)
   }
 
-  /** The count some agents report with a prompt's result; it lands on the thread. */
   promptResult(
-    meta: unknown,
+    response: PromptResponse,
     at: number,
     dialect: AcpDialect,
-    thread: string
+    thread: string,
+    turn: string | undefined
   ): ProviderTimelineEvent[] {
-    const usage = dialect.promptUsage?.(meta, at)
+    if (!turn) {
+      return []
+    }
+    const usage = dialect.promptUsage?.(response._meta, at)
     this.reportsUsed ||= usage?.used !== undefined
-    return this.live(usage, dialect, { thread })
+    const model = this.turnModel(turn)
+    const slices = extractAcpPromptResultSlices(response, model)
+    const counts = slices.length > 0 ? slices : this.turnFallback.get(turn)
+    const price =
+      counts &&
+      this.costs.recordTurnTokens({
+        turnKey: turn,
+        slices: counts,
+        capturedAt: at
+      })
+    const tokens =
+      counts && !this.window
+        ? resolveModelPricingRate(model ?? counts.at(-1)?.model)?.contextWindowTokens
+        : null
+    return this.live(
+      usage || price || tokens
+        ? { ...usage, ...price, ...(tokens ? { window: { tokens, capturedAt: at } } : {}) }
+        : undefined,
+      dialect,
+      { thread, turn }
+    )
   }
 
   notification(
@@ -91,7 +188,10 @@ export class AcpContextTimeline {
   ): ProviderTimelineEvent[] {
     // Only the used count is a seed before the first response; window changes still apply.
     const seed = dialect.usageAwaitsResponse && !this.responded
-    return this.update(seed ? windowUsage(usage) : usage, join)
+    if (seed && !usage?.cost && !usage?.turnCost) {
+      return this.update(windowUsage(usage), join)
+    }
+    return this.update(seed ? { ...usage, used: undefined } : usage, join)
   }
 
   update(
@@ -105,10 +205,11 @@ export class AcpContextTimeline {
     this.window = validWindow ?? this.window
     const merged: AgentSessionContextUsage = {
       ...(usage.cost ? { cost: usage.cost } : {}),
+      ...(usage.turnCost ? { turnCost: usage.turnCost } : {}),
       ...(usage.used ? { used: usage.used } : {}),
       ...(this.window ? { window: this.window } : {})
     }
-    if (!merged.used && !merged.window && !merged.cost) {
+    if (!merged.used && !merged.window && !merged.cost && !merged.turnCost) {
       return []
     }
     if (
@@ -127,13 +228,17 @@ export class AcpContextTimeline {
     update: SessionUpdate | undefined,
     usage: AgentSessionContextUsage | undefined,
     at: number,
-    join: ProviderTimelineJoin,
-    reportsSessionCost?: true
+    join: ProviderTimelineJoin
   ): ProviderTimelineEvent[] {
-    const windowUpdate =
-      update?.sessionUpdate === 'usage_update'
-        ? acpWindowUsage(update, at, reportsSessionCost)
-        : undefined
+    let windowUpdate: AgentSessionContextUsage | undefined
+    if (update?.sessionUpdate === 'usage_update') {
+      const reported = readReportedCost(update, at)
+      if (reported) {
+        this.costs.seedReplayedProcessCost(reported.amount, reported.currency)
+      }
+      const cost = reported && this.costs.currentSessionCost(at)
+      windowUpdate = { ...acpWindowUsage(update, at), ...(cost ? { cost } : {}) }
+    }
     const next = usage && windowUpdate ? { ...usage, ...windowUpdate } : (windowUpdate ?? usage)
     if (!next) {
       return []
@@ -167,18 +272,14 @@ export class AcpContextTimeline {
   }
 }
 
-export function acpWindowUsage(
-  update: UsageUpdate,
-  at: number,
-  reportsSessionCost?: true
-): AgentSessionContextUsage {
-  const cost =
-    reportsSessionCost && update.cost
-      ? AgentSessionCostSchema.safeParse({ ...update.cost, capturedAt: at })
-      : undefined
+function readReportedCost(update: UsageUpdate, at: number) {
+  const parsed = AgentSessionCostSchema.safeParse({ ...update.cost, capturedAt: at })
+  return parsed.success && parsed.data.amount > 0 ? parsed.data : null
+}
+
+export function acpWindowUsage(update: UsageUpdate, at: number): AgentSessionContextUsage {
   return {
     ...(update.size > 0 ? { window: { tokens: update.size, capturedAt: at } } : {}),
-    ...(cost?.success ? { cost: cost.data } : {}),
     used: acpUsedEstimate(update.used, at)
   }
 }
@@ -209,8 +310,7 @@ export function acpUsageUpdateEvents(
   at: number,
   join: { join: ProviderTimelineJoin }
 ): ProviderTimelineEvent[] {
-  const usage = acpWindowUsage(update, at, context.dialect.reportsSessionCost)
   return context.usage
-    ? context.usage.update(usage, join.join)
-    : [{ type: 'context.usage', usage, ...join }]
+    ? context.usage.recordUpdate(update, at, join.join)
+    : [{ type: 'context.usage', usage: acpWindowUsage(update, at), ...join }]
 }

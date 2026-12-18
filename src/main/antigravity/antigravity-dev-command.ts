@@ -1,29 +1,32 @@
-import { accessSync, constants } from 'node:fs'
+import { access, constants } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
+import { ANTIGRAVITY_WRAPPER_COMMAND } from '../../shared/agent-launch/catalog/acp-chat-command-display'
 
-function isExecutable(path: string): boolean {
+async function isExecutable(path: string): Promise<boolean> {
   try {
-    accessSync(path, constants.X_OK)
+    await access(path, constants.X_OK)
     return true
   } catch {
     return false
   }
 }
 
-export function antigravityDevCommand(platform = process.platform): string | undefined {
+export async function antigravityDevCommand(
+  platform = process.platform
+): Promise<string | undefined> {
   if (platform !== 'darwin') {
     return undefined
   }
 
   const devRoot = process.env.ORCA_DEV_REPO_ROOT
   if (devRoot && isAbsolute(devRoot)) {
-    const devCommand = join(devRoot, 'out', 'bin', 'agy-dev')
-    if (isExecutable(devCommand)) {
+    const devCommand = join(devRoot, 'out', 'bin', ANTIGRAVITY_WRAPPER_COMMAND)
+    if (await isExecutable(devCommand)) {
       return devCommand
     }
   }
 
-  const installedCommand = join(homedir(), '.local', 'bin', 'agy-dev')
-  return isExecutable(installedCommand) ? installedCommand : undefined
+  const installedCommand = join(homedir(), '.local', 'bin', ANTIGRAVITY_WRAPPER_COMMAND)
+  return (await isExecutable(installedCommand)) ? installedCommand : undefined
 }

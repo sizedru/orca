@@ -1,5 +1,6 @@
 import type { runProcess } from '@orca/process-host'
 import type { ProcessResult } from '@orca/process-host/process-spec'
+import { ANTIGRAVITY_WRAPPER_COMMAND } from '../../../../shared/agent-launch/catalog/acp-chat-command-display'
 import {
   localAccountRuntimeTargetKey,
   type LocalAccountRuntimeTarget
@@ -25,7 +26,6 @@ import {
   ANTIGRAVITY_USAGE_TIMEOUT_MS,
   ANTIGRAVITY_VERSION_ARGS,
   ANTIGRAVITY_VERSION_TIMEOUT_MS,
-  antigravityCommandName,
   antigravityUsageArgsForVersion
 } from './antigravity-usage-command'
 import {
@@ -137,12 +137,12 @@ async function readAntigravityUsage(
   if (options.signal?.aborted) {
     return cancelled(now())
   }
-  const command = antigravityCommandName()
+  const command = ANTIGRAVITY_WRAPPER_COMMAND
   const wslLabel = `WSL (${wsl?.wslDistro ?? 'default distro'})`
   const location = wsl ? `in ${wslLabel}` : 'on this machine'
   const notFound = (): ProviderRateLimits =>
     unavailable(
-      `Antigravity usage is not available. The Antigravity CLI (\`${command}\`) was not found ${location}.`,
+      `Antigravity usage is not available. The Antigravity wrapper (\`${command}\`) was not found ${location}.`,
       'cli-unavailable',
       now()
     )
@@ -183,7 +183,7 @@ async function readAntigravityUsage(
         signal: options.signal
       })
   } else {
-    const hostRunner = await prepareHostAntigravityRunner(command, options)
+    const hostRunner = await prepareHostAntigravityRunner(options)
     if (options.signal?.aborted) {
       return cancelled(now())
     }

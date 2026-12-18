@@ -20,6 +20,7 @@ import type {
   NativeChatSettledTurn,
   NativeChatSettledTurns
 } from '../../native-chat/transcript/turns/native-chat-turn-status'
+import type { AgentSessionTurnCost } from '../conversation-context/agent-session-context-usage'
 import type { AgentSessionLatestTurn } from '../agent-session-wire'
 
 export type StructuredAgentTurnTiming = {
@@ -36,6 +37,7 @@ export type StructuredAgentTurnTiming = {
   observedAt: number
   /** The turn's verdict, the provider's or the host-observed end's; absent when unknown. */
   verdict?: AgentTurnOutcome
+  cost?: AgentSessionTurnCost
 }
 
 function readTiming(
@@ -69,7 +71,8 @@ function readTiming(
     ...(end !== undefined ? { completedAt: end } : {}),
     ...(measured !== undefined ? { durationMs: measured } : {}),
     observedAt: item.observedAt,
-    ...(verdict ? { verdict } : {})
+    ...(verdict ? { verdict } : {}),
+    ...(turn.contextUsage?.turnCost ? { cost: turn.contextUsage.turnCost } : {})
   }
 }
 
@@ -192,7 +195,8 @@ function settledTurnsOf(
         : {
             startedAt: timing.startedAt,
             workedSeconds,
-            ...(timing.verdict ? { verdict: timing.verdict } : {})
+            ...(timing.verdict ? { verdict: timing.verdict } : {}),
+            ...(timing.cost ? { cost: timing.cost } : {})
           }
     )
   }

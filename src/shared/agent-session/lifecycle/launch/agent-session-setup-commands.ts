@@ -1,4 +1,5 @@
 import { TUI_AGENT_DISPLAY_NAMES } from '../../../agent-launch/catalog/tui-agent-display-names'
+import { ANTIGRAVITY_WRAPPER_COMMAND } from '../../../agent-launch/catalog/acp-chat-command-display'
 import type { AgentSessionAccountKind } from '../../failures/agent-session-availability'
 import {
   quoteStartupArg,
@@ -148,7 +149,7 @@ export const AGENT_SESSION_SETUP_COMMANDS = [
   {
     agent: 'antigravity',
     loginCommand: [],
-    systemLoginCommand: ['agy'],
+    systemLoginCommand: [ANTIGRAVITY_WRAPPER_COMMAND],
     loginEnv: { AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
     installCommand: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
     windowsInstallScript: 'https://antigravity.google/cli/install.ps1'
@@ -178,7 +179,7 @@ export function agentSessionSignInCommand(
   if (!entry || (options.account === 'managed' && entry.agent !== 'claude')) {
     return null
   }
-  const head = resolveSignInOverrideHead(options)
+  const head = entry.agent === 'antigravity' ? null : resolveSignInOverrideHead(options)
   if (entry.agent === 'claude' && options.account === 'system') {
     return options.shell === null ? null : claudeSystemSignInCommand(options.shell ?? 'posix', head)
   }
@@ -211,7 +212,7 @@ export function agentSessionSignInDisplayCommand(
   if (argv.length === 0) {
     return null
   }
-  const head = resolveSignInOverrideHead(options)
+  const head = entry.agent === 'antigravity' ? null : resolveSignInOverrideHead(options)
   const effectiveHead = isStockSignInProgramOnly(head, argv[0], options.shell) ? null : head
   return effectiveHead ? [...effectiveHead, ...argv.slice(1)].join(' ') : argv.join(' ')
 }

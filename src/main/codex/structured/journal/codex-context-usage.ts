@@ -17,6 +17,7 @@ import type { CodexJournalActiveTurns } from './codex-structured-journal-transla
 import { readCodexTurnId } from '../../app-server/codex-structured-thread-facts'
 import type { CodexRowAttribution } from '../background-work/codex-subagent-linkage'
 import { codexTurnLifecycleIdentity } from './codex-structured-journal-translation-turns'
+import { CodexTurnCost } from './codex-turn-cost'
 
 function positiveCount(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
@@ -81,8 +82,13 @@ export class CodexContextUsageTracker {
   private readonly latestByTurn = new Map<string, AgentSessionContextUsage>()
   private readonly releaseFlush: (() => void) | undefined
   private livePublished = false
+  private readonly costs?: CodexTurnCost
 
-  constructor(private readonly sink: StructuredAgentSessionEventSink) {
+  constructor(
+    private readonly sink: StructuredAgentSessionEventSink,
+    model?: () => string | undefined
+  ) {
+    this.costs = model ? new CodexTurnCost(sink, model) : undefined
     this.releaseFlush = sink.bindLiveText?.({
       read: () => [],
       has: () => this.throttle.hasPending,
@@ -92,11 +98,18 @@ export class CodexContextUsageTracker {
   }
 
   record(input: CodexContextUsageRecordInput): void {
-    const contextUsage = readCodexContextUsage(input.params, input.capturedAt)
-    if (!contextUsage) {
+    const identity = resolveCodexContextTurnIdentity(input)
+    const context = readCodexContextUsage(input.params, input.capturedAt)
+    const price = this.costs?.record(
+      input.params,
+      identity && agentJournalItemKey(identity),
+      input.capturedAt
+    )
+    if (!context && !price) {
       return
     }
-    const identity = resolveCodexContextTurnIdentity(input)
+    const previous = identity ? this.latestByTurn.get(agentJournalItemKey(identity)) : undefined
+    const contextUsage = { ...previous, ...context, ...price }
     if (!identity || contextUsage.used?.kind !== 'report') {
       if (identity) {
         const turnKey = agentJournalItemKey(identity)

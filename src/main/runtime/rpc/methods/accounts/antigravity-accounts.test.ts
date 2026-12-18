@@ -35,6 +35,9 @@ vi.mock('../../../../rate-limits/providers/antigravity/antigravity-usage-fetcher
 }))
 
 // These account switches use the fixture's login, regardless of which CLI is installed on the host.
+vi.mock('../../../../antigravity/antigravity-dev-command', () => ({
+  antigravityDevCommand: async () => undefined
+}))
 vi.mock(
   '../../../../../shared/shell/command-resolution/node-cli-command-async-resolution',
   async (original) => ({

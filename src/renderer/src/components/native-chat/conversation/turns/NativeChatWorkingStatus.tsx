@@ -3,13 +3,15 @@ import { BotAvatarTile } from '../../../bots/BotAvatar'
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {
   describeNativeChatTurnStatus,
   NATIVE_CHAT_TURN_STATUS_COPY
 } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { AgentTurnOutcome } from '../../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
+import type { AgentSessionTurnCost } from '../../../../../../shared/agent-session/conversation-context/agent-session-context-usage'
+import { formatTurnCost } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
@@ -51,6 +53,7 @@ export function NativeChatWorkingStatus({
   startedAt,
   workedSeconds,
   verdict,
+  cost,
   expanded = false,
   onToggleExpanded,
   actions,
@@ -61,6 +64,7 @@ export function NativeChatWorkingStatus({
   startedAt: number | null
   workedSeconds?: number | null
   verdict?: AgentTurnOutcome
+  cost?: AgentSessionTurnCost
   expanded?: boolean
   onToggleExpanded?: () => void
   /** Controls at the line's end. */
@@ -70,6 +74,7 @@ export function NativeChatWorkingStatus({
   joinsBelow?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const locale = useIntlLocale()
   const elapsedSeconds = useNativeChatElapsedSeconds(
     startedAt,
     workedSeconds == null && !pendingLabel
@@ -81,6 +86,7 @@ export function NativeChatWorkingStatus({
     verdict
   })
   const label = pendingLabel ?? turnStatusLabel(key, duration, t)
+  const costText = cost ? formatTurnCost(cost, locale) : null
   const detailsLabel = t(
     'components.native-chat.status.toggleDetails',
     NATIVE_CHAT_TURN_STATUS_COPY.toggleDetails
@@ -116,6 +122,7 @@ export function NativeChatWorkingStatus({
       {identity}
       {bot?.showName ? <span className="mr-1 text-chat-foreground">{bot.name}</span> : null}
       <span>{label}</span>
+      {costText ? <span className="whitespace-nowrap text-xs">· {costText}</span> : null}
       {caret}
     </>
   )
@@ -129,7 +136,7 @@ export function NativeChatWorkingStatus({
           className,
           'w-full text-left hover:text-chat-foreground-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
         )}
-        aria-label={bot ? `${bot.name}, ${label}, ${detailsLabel}` : detailsLabel}
+        aria-label={[bot?.name, label, costText, detailsLabel].filter(Boolean).join(', ')}
         aria-expanded={expanded}
         onClick={onToggleExpanded}
       >

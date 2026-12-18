@@ -47,6 +47,34 @@ export type AttachAttempt = {
   rewind: StructuredRewindRecoveryEvidence
 }
 
+export async function bindAttachedEventSink(
+  context: StructuredAgentSessionAttachContext,
+  sessionId: string,
+  { owner, eventSink, journal, fence }: BoundAttach
+): Promise<void> {
+  const savedCost =
+    owner === 'acquired'
+      ? (await journal.reads.contextUsage({ includeCost: true })).cost
+      : undefined
+  eventSink.bind({
+    journal,
+    ...(savedCost ? { initialSessionCost: savedCost } : {}),
+    fence,
+    publish: (activity) => context.subscribers.publish(sessionId, journal, activity),
+    publishPromptSuggestion: (suggestion) =>
+      context.subscribers.promptSuggestions.publish(sessionId, suggestion),
+    publishContextUsage: (usage) => context.subscribers.contextUsage.publish(sessionId, usage),
+    liveTextReaders: () => context.subscribers.liveTextReaders(sessionId),
+    publishLiveText: (read) => {
+      if (context.sessions.get(sessionId)?.journal === journal) {
+        context.subscribers.publishLiveText(sessionId, journal, fence, read)
+      }
+    },
+    observeSettledTurns: (listener) =>
+      context.sessions.observeSettledTurns(sessionId, journal, listener)
+  })
+}
+
 /** The provider's word on a rewind in doubt for the child this attach bound, read outside the
  *  commits so no send waits behind it. */
 export function readBoundChildRewind(

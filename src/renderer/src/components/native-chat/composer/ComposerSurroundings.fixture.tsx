@@ -1,3 +1,4 @@
+import { summarizeContextUsage } from '../../../../../shared/native-chat/native-chat-context-usage-summary'
 import { useRef } from 'react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { setRendererUiLanguage } from '@/i18n/i18n'
@@ -27,6 +28,7 @@ type Scene = {
   question?: boolean
   /** Only the composer and the usage-limit card: every other neighbour off. */
   bare?: boolean
+  showCost?: boolean
   usage: UsageLimitFixtureState
   /** False: the chat continued, so no stop is current. */
   stopped?: boolean
@@ -35,6 +37,15 @@ type Scene = {
   /** Chinese copy, whose times read in 24-hour form. */
   zh?: boolean | 'zh-Hant'
 }
+
+const contextWithCost = summarizeContextUsage({
+  percentage: 37,
+  usedTokens: 74_000,
+  windowTokens: 200_000,
+  estimated: false,
+  categories: [],
+  cost: { amount: 0.566, currency: 'USD', estimatedAmount: 0.134, capturedAt: 1000 }
+})
 
 const limitHit: UsageLimitFixtureState = {
   agent: 'Codex',
@@ -140,7 +151,16 @@ async function showJumpToLatest(frame: HTMLElement): Promise<void> {
 
 function scene(
   width: number,
-  { open = false, question = false, bare = false, usage, stopped = true, prompt, zh = false }: Scene
+  {
+    open = false,
+    question = false,
+    bare = false,
+    showCost = false,
+    usage,
+    stopped = true,
+    prompt,
+    zh = false
+  }: Scene
 ) {
   return defineFixture({
     // Size the pane itself so ComponentFixtureFrame's outer padding does not steal from 320/390/720.
@@ -164,7 +184,7 @@ function scene(
                   hosted: true,
                   dockTranscript: true,
                   promptReplacesComposer: true,
-                  composer: <RealComposer />,
+                  composer: <RealComposer contextUsage={showCost ? contextWithCost : undefined} />,
                   promptCard: prompt ? <PromptCard kind={prompt} /> : undefined
                 }
               )}
@@ -180,9 +200,9 @@ function scene(
   })
 }
 
-export const limit320 = scene(320, { usage: limitHit })
-export const limit390 = scene(390, { usage: limitHit })
-export const limit720 = scene(720, { usage: limitHit })
+export const limit320 = scene(320, { usage: limitHit, showCost: true })
+export const limit390 = scene(390, { usage: limitHit, showCost: true })
+export const limit720 = scene(720, { usage: limitHit, showCost: true })
 export const auto320 = scene(320, { usage: autoOn })
 export const auto390 = scene(390, { usage: autoOn })
 export const auto720 = scene(720, { usage: autoOn })

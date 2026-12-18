@@ -5,6 +5,7 @@ import {
 } from '../../../provider-relay/app-provider-relays'
 import { prepareStructuredAgentSessionAttach } from './structured-agent-session-attach-preparation'
 import {
+  bindAttachedEventSink,
   publishAttachedChild,
   readBoundChildRewind,
   type AttachAttempt
@@ -260,25 +261,9 @@ async function runAttachUnderAbort(
             failureTextContext: structuredAgentSessionFailureWordsContext(priorRecord)
           })
         }
-        eventSink.bind({
-          journal: attached.journal,
-          fence,
-          publish: (activity) => context.subscribers.publish(sessionId, attached.journal, activity),
-          publishPromptSuggestion: (suggestion) =>
-            context.subscribers.promptSuggestions.publish(sessionId, suggestion),
-          publishContextUsage: (usage) =>
-            context.subscribers.contextUsage.publish(sessionId, usage),
-          liveTextReaders: () => context.subscribers.liveTextReaders(sessionId),
-          publishLiveText: (read) => {
-            if (context.sessions.get(sessionId)?.journal === attached.journal) {
-              context.subscribers.publishLiveText(sessionId, attached.journal, fence, read)
-            }
-          },
-          observeSettledTurns: (listener) =>
-            context.sessions.observeSettledTurns(sessionId, attached.journal, listener)
-        })
         const { journal } = attached
         const bound = { acquisitionGeneration, owner, fence, journal, current, eventSink }
+        await bindAttachedEventSink(context, sessionId, bound)
         attempt.bound = { ...bound, ...launched }
       },
       // Drain outside commits; proven children also resolve uncertain rewinds before publication.

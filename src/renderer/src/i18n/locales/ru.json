@@ -24651,7 +24651,12 @@
         "deferredNote": "Загружается по запросу. Не входит в использованный объём.",
         "percentLabel": "Использовано {{percent}}% контекста",
         "costTitle": "Стоимость сессии",
-        "costLabel": "Стоимость сессии: {{cost}}"
+        "costLabel": "Стоимость сессии: {{cost}}",
+        "lastTurnCost": "Последний ход",
+        "freshInput": "Вход без кэша",
+        "output": "Токены ответа",
+        "cacheRead": "Чтение кэша",
+        "cacheWrite": "Запись в кэш"
       },
       "contextMenu": {
         "copyOrcaSessionId": "Копировать ID сессии Orca",
