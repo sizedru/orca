@@ -99,11 +99,14 @@ export function journalClaudeResult(
   if (command && !commandResult) {
     return
   }
+  const cost = settlesTurn
+    ? resultCost?.record(
+        message,
+        endedTurnIdentity ? agentJournalItemKey(endedTurnIdentity) : undefined,
+        observedAt
+      )
+    : undefined
   // Orca interrupted the retries of a rejected credential, so the cut-short result is that failure.
-  const cost =
-    settlesTurn && endedTurnIdentity
-      ? resultCost?.record(message, agentJournalItemKey(endedTurnIdentity), observedAt)
-      : undefined
   const authRetry =
     settlesTurn && !command ? assistantFailures.takeAuthFailure(turnId, message) : null
   if (
