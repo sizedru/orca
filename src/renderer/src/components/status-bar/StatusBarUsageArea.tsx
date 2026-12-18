@@ -23,6 +23,8 @@ import {
   isUsageUrgent
 } from './usage/StatusBarProviderSegment'
 import { UsageOverflowChip } from './usage/usage-overflow-chip'
+import { OpenRouterBalanceChip } from './usage/OpenRouterBalanceChip'
+import { useOpenRouterBalance } from './usage/use-openrouter-balance'
 import { getUsageChipDescription } from './usage/UsageErrorAlert'
 import {
   USAGE_ROW_LEVELS,
@@ -45,6 +47,7 @@ export function StatusBarUsageArea({
 }): React.JSX.Element {
   const t = useTranslate()
   const [usageAreaRef, usageWidths] = useUsageRowWidths()
+  const { balance: openRouterBalance, refresh: refreshOpenRouterBalance } = useOpenRouterBalance()
   const {
     anyFetching,
     anyVisible,
@@ -266,12 +269,16 @@ export function StatusBarUsageArea({
             </DropdownMenu>
           </StatusBarUsageChangeNotices>
         ) : null}
+        <OpenRouterBalanceChip balance={openRouterBalance} />
         {anyVisible && !isEmptyUsageState && (
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 data-usage-refresh=""
-                onClick={handleRefresh}
+                onClick={() => {
+                  refreshOpenRouterBalance()
+                  handleRefresh()
+                }}
                 disabled={isRefreshing}
                 className="p-0.5 rounded hover:bg-accent text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
                 aria-label={t(

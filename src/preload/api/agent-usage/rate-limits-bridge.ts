@@ -11,6 +11,7 @@ import type {
   RuntimeTargetUsageRead,
   UseClaudeResetGrantRequest
 } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { OpenRouterBalanceResult } from '../../../shared/agent-usage/rate-limits/openrouter-balance'
 import type { UsageReadingsSnapshot } from '../../../shared/agent-usage/rate-limits/usage-readings-types'
 import type { PreloadApi } from '../../api-types'
 
@@ -20,6 +21,8 @@ export const rateLimitsApi = {
     ipcRenderer.invoke('rateLimits:getReadings', hostId),
   refresh: (displayedAccounts?: readonly RuntimeTargetUsageProvider[]): Promise<RateLimitState> =>
     ipcRenderer.invoke('rateLimits:refresh', displayedAccounts),
+  openRouterBalance: (): Promise<OpenRouterBalanceResult> =>
+    ipcRenderer.invoke('rateLimits:openRouterBalance'),
   refreshOnOwnerReturn: (): Promise<void> => ipcRenderer.invoke('rateLimits:refreshOnOwnerReturn'),
   refreshCodexForTarget: (target: RateLimitRuntimeTarget): Promise<RateLimitState> =>
     ipcRenderer.invoke('rateLimits:refreshCodexForTarget', target),
