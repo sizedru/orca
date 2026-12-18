@@ -1,5 +1,6 @@
 import { withLiveCatalogListing } from '../../native-chat/agent-model-catalog/agent-model-catalog-entry'
 import type { AcpStructuredOptions } from './acp-structured-options'
+import { acpCatalogModels } from './acp-catalog-models'
 import { acpSessionAcceptsImages } from '../protocol/acp-image-capability'
 
 export async function readAcpLiveOptions(
@@ -12,7 +13,12 @@ export async function readAcpLiveOptions(
 ) {
   const acceptsImages = await acpSessionAcceptsImages(session)
   // Only startup establishes config resolution; later reads may reflect changed picks.
-  const options = withLiveCatalogListing(session.options.read())
+  const read = session.options.read()
+  const { catalogListing } = withLiveCatalogListing({
+    ...read,
+    models: acpCatalogModels(session.options.dialect, session.options)
+  })
+  const options = { ...read, catalogListing }
   const steering: 'inject' | 'queue' = session.turns?.steersMail ? 'inject' : 'queue'
   return {
     ...options,

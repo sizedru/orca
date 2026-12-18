@@ -1,3 +1,4 @@
+import { acpCatalogModels } from '../options/acp-catalog-models'
 import { retryAcpRequest } from '../protocol/acp-request-retry'
 import { observeAcpForkSupport } from '../capabilities/acp-fork-support'
 import {
@@ -125,8 +126,14 @@ export async function readSessionModels(
   options.adoptSession(started.response, 'new')
   // Read before probing moves the session: a chat its settings do not move starts here.
   const openedOn =
-    spec.configuredModel && launchedModel === undefined ? options.configuredDefault() : undefined
-  let models = applyConfigModelEfforts(options.read().models, configEfforts, 'unknown-only')
+    (spec.configuredModel || listing.listingNamesConfiguredModel) && launchedModel === undefined
+      ? options.configuredDefault()
+      : undefined
+  let models = applyConfigModelEfforts(
+    acpCatalogModels(spec.dialect, options),
+    configEfforts,
+    'unknown-only'
+  )
   const attemptedModels: string[] = []
   const snapshot = () => ({ models: [...models], attemptedModels: [...attemptedModels] })
   const partial = () => {
@@ -266,7 +273,20 @@ export async function readSessionModels(
       stopped = true
     }
     if (!authContext || !spec.configuredModel) {
-      return { models, attemptedModels }
+      return {
+        models,
+        attemptedModels,
+        ...(listing.listingNamesConfiguredModel
+          ? {
+              configured: openedOn?.modelId
+                ? {
+                    model: openedOn.modelId,
+                    ...(openedOn.effort ? { effort: openedOn.effort } : {})
+                  }
+                : {}
+            }
+          : {})
+      }
     }
     // The session opened on the agent's built-in default; its chats start on the settings model
     // when the session lists it, else where it opened, so a removed model cannot stay the default.
