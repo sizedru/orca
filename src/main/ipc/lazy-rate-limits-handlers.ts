@@ -8,6 +8,7 @@ const RATE_LIMIT_IPC_CHANNELS = [
   'rateLimits:getReadings',
   'rateLimits:refresh',
   'rateLimits:refreshOnOwnerReturn',
+  'rateLimits:openRouterBalance',
   'rateLimits:refreshCodexForTarget',
   'rateLimits:consumeCodexResetCredit',
   'rateLimits:useClaudeResetGrant',

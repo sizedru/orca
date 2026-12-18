@@ -69,12 +69,28 @@ function providerRosterSortRank(p: ProviderRateLimits): number {
   return p.usageMetadata?.ownerNotSetUp ? -3 : -2
 }
 
-/** Shared worst-first order for both the bottom bar and the Usage popover; non-readings trail at the end. */
+const FIXED_ROSTER_ORDER: readonly ProviderRateLimits['provider'][] = [
+  'antigravity',
+  'codex',
+  'claude',
+  'muse',
+  'grok',
+  'mistral-vibe',
+  'opencode-go'
+]
+
+/** Fixed provider order for the bottom bar and the Usage popover; unlisted providers follow, worst-first. */
 export function sortUsageRosterProviders(
   providers: readonly ProviderRateLimits[]
 ): ProviderRateLimits[] {
   const ranks = new Map(providers.map((provider) => [provider, providerRosterSortRank(provider)]))
-  return [...providers].sort((a, b) => (ranks.get(b) ?? -3) - (ranks.get(a) ?? -3))
+  const position = (provider: ProviderRateLimits): number => {
+    const index = FIXED_ROSTER_ORDER.indexOf(provider.provider)
+    return index === -1 ? FIXED_ROSTER_ORDER.length : index
+  }
+  return [...providers].sort(
+    (a, b) => position(a) - position(b) || (ranks.get(b) ?? -3) - (ranks.get(a) ?? -3)
+  )
 }
 
 export type ShortUsageLabelContext = {
@@ -170,6 +186,31 @@ export function getTightestUsageResetAt(
     return latest
   }
   return validResetAt(headline.window.resetsAt)
+}
+
+const COMPACT_HEADLINE_WINDOW: Partial<
+  Record<ProviderRateLimits['provider'], 'session' | 'weekly' | 'monthly'>
+> = {
+  antigravity: 'session',
+  codex: 'session',
+  claude: 'session',
+  muse: 'session',
+  'opencode-go': 'session',
+  grok: 'weekly',
+  'mistral-vibe': 'monthly'
+}
+
+/** The compact status bar shows each provider's own billing window, not whichever is tightest. */
+export function getCompactUsageHeadlineSection(
+  p: ProviderRateLimits,
+  t?: Translate
+): UsageSection | null {
+  const kind = COMPACT_HEADLINE_WINDOW[p.provider]
+  const window = kind ? p[kind] : null
+  if (window) {
+    return { label: shortUsageLabel(p, { label: kind ?? '', window }, true, t), window }
+  }
+  return getUsageHeadlineSection(p, t, 'all')
 }
 
 export function getUsageHeadlineSection(

@@ -3,6 +3,7 @@ import type {
   MistralVibeUsageBreakdownKind
 } from '../../../shared/agent-usage/analytics/mistral-vibe-usage-types'
 import type { AccountUsageUpdate } from '../../../shared/agent-usage/rate-limits/rate-limit-usage-updates'
+import type { OpenRouterBalanceResult } from '../../../shared/agent-usage/rate-limits/openrouter-balance'
 import type { UsageReadingsSnapshot } from '../../../shared/agent-usage/rate-limits/usage-readings-types'
 import type {
   BackendConnectionListener,
@@ -85,6 +86,7 @@ export type RateLimitsApi = {
   get: () => Promise<RateLimitState>
   getReadings?: (hostId?: string) => Promise<UsageReadingsSnapshot>
   refresh: (displayedAccounts?: readonly RuntimeTargetUsageProvider[]) => Promise<RateLimitState>
+  openRouterBalance?: () => Promise<OpenRouterBalanceResult>
   refreshOnOwnerReturn: () => Promise<void>
   refreshCodexForTarget: (target: RateLimitRuntimeTarget) => Promise<RateLimitState>
   consumeCodexResetCredit: () => Promise<CodexRateLimitResetResult>

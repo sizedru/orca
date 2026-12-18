@@ -12,6 +12,7 @@ import type { GlobalSettings } from '../../shared/settings/global-settings-types
 import { getSelectedClaudeAccountIdForTarget } from '../claude-accounts/selection/runtime-selection'
 import { getSelectedCodexAccountIdForTarget } from '../codex-accounts/account-management/runtime-selection'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
+import { fetchOpenRouterBalance } from '../rate-limits/providers/openrouter/openrouter-balance'
 import { withCodexUsageRetry } from '../rate-limits/providers/codex/codex-usage-refresh-retry'
 
 export function registerRateLimitHandlers(
@@ -30,6 +31,7 @@ export function registerRateLimitHandlers(
       rateLimits.refresh(Array.isArray(displayedAccounts) ? displayedAccounts : [])
     )
   )
+  ipc.handle('rateLimits:openRouterBalance', () => fetchOpenRouterBalance())
   ipc.handle('rateLimits:refreshOnOwnerReturn', () => rateLimits.refreshOnOwnerReturn())
   ipc.handle('rateLimits:refreshCodexForTarget', (_event, target: RateLimitRuntimeTarget) =>
     rateLimits.refreshCodexForUser(target)
