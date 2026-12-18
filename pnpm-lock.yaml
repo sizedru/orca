@@ -254,6 +254,9 @@ importers:
       node-pty:
         specifier: ^1.1.0
         version: 1.1.0(patch_hash=a5d433185680c215bb202e9778b140b8ff7a8d55d1a156cb075ca74db7989f73)
+      postgres:
+        specifier: ^4.3.0
+        version: 4.3.0
       serve-sim:
         specifier: 0.1.47
         version: 0.1.47(patch_hash=35fbf11ff1b4c94f4b1253d9922fed45f9f170bd7f19d4a0999df7c8c2316bc0)(@types/react-dom@19.2.7(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.9(@types/react@19.2.18)(react@19.2.9))(react@19.2.9)(typescript@7.0.2)
@@ -6770,6 +6773,10 @@ packages:
   postcss@8.5.34:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
+
+  postgres@4.3.0:
+    resolution: {integrity: sha512-szNqTXEd4J7oYteLv420B2uDz1dVciUuS15aLjiJUdLma3vRpgxXJgX6cbYiAK8BfLmSwhhdnqe8xgC5Dsuy2w==}
+    engines: {node: '>=18'}
 
   posthog-node@5.52.5:
     resolution: {integrity: sha512-r4KRXh2MvcHYh1s3NUca022GqujkJjpmD4qbRzWOLVTu8BfN3fqZj+MyKIxvHPXsS8sKsNVX+MlKk2qzW0Y4GQ==}
@@ -13607,6 +13614,8 @@ snapshots:
       nanoid: 3.3.20
       picocolors: 1.1.1
       source-map-js: 1.3.0
+
+  postgres@4.3.0: {}
 
   posthog-node@5.52.5:
     dependencies:

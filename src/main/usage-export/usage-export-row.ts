@@ -1,0 +1,101 @@
+import { isUsageRecord } from '../usage-pricing/token-usage-normalizer'
+
+export const USAGE_EXPORT_SETTLE_MS = 45_000
+
+export type UsageExportSourceRow = {
+  sessionId: string
+  epoch: string
+  itemId: string
+  revision: number
+  sequence: number
+  lifecycleState: string | null
+  payloadJson: string
+  agent: string
+  workspaceId: string
+}
+
+export type UsageExportRow = {
+  turnId: string
+  revision: number
+  host: string
+  agent: string
+  model: string
+  sessionId: string
+  workspaceId: string
+  workspacePath: string
+  startedAt: Date | null
+  completedAt: Date | null
+  durationMs: number | null
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  costAmount: number | null
+  currency: string
+  costSource: string
+}
+
+function finiteNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function toDate(value: unknown): Date | null {
+  const ms = finiteNumber(value)
+  return ms === null ? null : new Date(ms)
+}
+
+function tokenCount(value: unknown): number {
+  return Math.max(0, Math.floor(finiteNumber(value) ?? 0))
+}
+
+function parseBody(payloadJson: string): Record<string, unknown> | null {
+  try {
+    const payload: unknown = JSON.parse(payloadJson)
+    return isUsageRecord(payload) && isUsageRecord(payload.body) ? payload.body : null
+  } catch {
+    return null
+  }
+}
+
+export function usageExportTurnSettled(source: UsageExportSourceRow, now: number): boolean {
+  if (source.lifecycleState === 'running') {
+    return false
+  }
+  const body = parseBody(source.payloadJson)
+  const endedAt = finiteNumber(body?.completedAt)
+  return endedAt === null || now - endedAt >= USAGE_EXPORT_SETTLE_MS
+}
+
+export function buildUsageExportRow(
+  source: UsageExportSourceRow,
+  host: string
+): UsageExportRow | null {
+  const body = parseBody(source.payloadJson)
+  const usage = isUsageRecord(body?.contextUsage) ? body.contextUsage : null
+  const turnCost = isUsageRecord(usage?.turnCost) ? usage.turnCost : null
+  if (!body || !turnCost) {
+    return null
+  }
+  const tokens = isUsageRecord(turnCost.tokens) ? turnCost.tokens : {}
+  const separator = source.workspaceId.indexOf('::')
+  return {
+    turnId: `${host}:${source.sessionId}:${source.epoch}:${source.itemId}`,
+    revision: source.revision,
+    host,
+    agent: source.agent,
+    model: typeof turnCost.model === 'string' ? turnCost.model : '',
+    sessionId: source.sessionId,
+    workspaceId: source.workspaceId,
+    workspacePath: separator === -1 ? '' : source.workspaceId.slice(separator + 2),
+    startedAt: toDate(body.startedAt ?? body.requestedAt),
+    completedAt: toDate(body.completedAt),
+    durationMs: finiteNumber(body.durationMs),
+    inputTokens: tokenCount(tokens.freshInput),
+    outputTokens: tokenCount(tokens.output),
+    cacheReadTokens: tokenCount(tokens.cacheRead),
+    cacheWriteTokens: tokenCount(tokens.cacheWrite),
+    costAmount: finiteNumber(turnCost.amount),
+    currency: typeof turnCost.currency === 'string' ? turnCost.currency : 'USD',
+    costSource: typeof turnCost.source === 'string' ? turnCost.source : ''
+  }
+}

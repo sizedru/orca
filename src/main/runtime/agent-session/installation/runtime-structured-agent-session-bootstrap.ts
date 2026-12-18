@@ -17,6 +17,7 @@ import { firstWorkRenameDeps } from '../../../agent-hooks/first-work/first-work-
 import { createStructuredChatNamingHandler } from '../../../native-chat/structured-chat-naming'
 import { structuredChatNamingDeps } from '../naming/structured-chat-naming-runtime'
 import { warmModelsDevCatalog } from '../../../usage-pricing/models-dev-catalog-service'
+import { startUsageExport } from '../../../usage-export/usage-export-service'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { chatWorkerTurnStopReporter } from '../../orchestration/workers/turn-stops/chat-worker-turn-stops'
@@ -150,6 +151,10 @@ export async function ensureRuntimeStructuredAgentSessionHost(
     installs = true
     warmModelsDevCatalog()
     const logger = createStructuredAgentSessionLogger()
+    startUsageExport({
+      stateDirectory: getProfileUserDataPath(),
+      logger
+    })
     const nameChat = createStructuredChatNamingHandler(
       structuredChatNamingDeps(
         () => context.requireStore(),
