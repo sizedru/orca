@@ -283,7 +283,6 @@ export function createClaudeJournalTranslator(
     modelMayHaveChanged: () => context.modelMayHaveChanged(),
     modelWritten: (model) => context.modelWritten(model),
     adoptKept: (kept) => {
-      deps.resultCost?.adoptKeptProcess()
       promptCache.replayingKeptAgent()
       adoptKeptClaudeWork(turn, tools, kept, backgroundTasks, subagents, toolOrigins)
     },

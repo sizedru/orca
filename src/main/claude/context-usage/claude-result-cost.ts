@@ -8,22 +8,41 @@ import {
 } from '../../usage-pricing/token-usage-normalizer'
 import { claudeRecord } from '../structured/journal/claude-structured-item-translation'
 
+function modelTotals(value: unknown): Map<string, NormalizedTurnTokens> {
+  const totals = new Map<string, NormalizedTurnTokens>()
+  for (const [id, raw] of Object.entries(claudeRecord(value) ?? {})) {
+    const tokens = normalizeTurnTokenUsage(raw)
+    if (tokens) {
+      totals.set(id, tokens)
+    }
+  }
+  return totals
+}
+
+function shrank(current: NormalizedTurnTokens, previous: NormalizedTurnTokens): boolean {
+  return (
+    current.freshInput < previous.freshInput ||
+    current.output < previous.output ||
+    current.cacheRead < previous.cacheRead ||
+    current.cacheWrite < previous.cacheWrite
+  )
+}
+
+/**
+ * Claude reports spend and per-model tokens as running totals for the process. A resumed or
+ * forked process starts from the totals its transcript saved, so a process's first report is only
+ * a baseline and its turn is priced from that turn's own usage; /clear restarts the totals.
+ */
 export class ClaudeResultCost {
   private readonly costs = new SessionCostAccumulator()
-  private previousModels = new Map<string, NormalizedTurnTokens>()
-  private needsReportedBaseline = false
-  private needsModelBaseline = false
+  private lastTotal: number | null = null
+  private previousModels: Map<string, NormalizedTurnTokens> | null = null
 
   constructor(
     sink: Pick<StructuredAgentSessionEventSink, 'initialSessionCost'>,
     private readonly model: () => string | undefined
   ) {
     this.costs.bindJournal(sink)
-  }
-
-  adoptKeptProcess(): void {
-    this.needsReportedBaseline = true
-    this.needsModelBaseline = true
   }
 
   record(
@@ -33,40 +52,45 @@ export class ClaudeResultCost {
   ): AgentSessionContextUsage | undefined {
     const model = this.model() ?? null
     const amount = result.total_cost_usd
-    const hasTotal = typeof amount === 'number' && Number.isFinite(amount) && amount >= 0
-    const seedsReportedCost = hasTotal && this.needsReportedBaseline
     let reported: AgentSessionContextUsage | undefined
-    if (seedsReportedCost) {
-      this.needsReportedBaseline = false
-      this.costs.seedReplayedProcessCost(amount)
-      const cost = this.costs.currentSessionCost(at)
-      reported = cost ? { cost } : undefined
-    } else if (hasTotal && turnKey) {
-      reported =
-        this.costs.recordCumulativeReported({ turnKey, amount, currency: 'USD', capturedAt: at }) ??
-        undefined
+    if (typeof amount === 'number' && Number.isFinite(amount) && amount >= 0) {
+      if (this.lastTotal === null) {
+        this.costs.seedReplayedProcessCost(amount)
+        const cost = this.costs.currentSessionCost(at)
+        reported = cost ? { cost } : undefined
+      } else {
+        if (amount < this.lastTotal) {
+          this.costs.restartCumulativeReported()
+        }
+        if (turnKey) {
+          reported =
+            this.costs.recordCumulativeReported({
+              turnKey,
+              amount,
+              currency: 'USD',
+              capturedAt: at
+            }) ?? reported
+        }
+      }
+      this.lastTotal = amount
     }
 
-    const modelUsage = claudeRecord(result.modelUsage)
+    const models = modelTotals(result.modelUsage)
+    const previous = this.previousModels
     const slices: PricedTokenSlice[] = []
-    if (modelUsage && (turnKey || this.needsModelBaseline)) {
-      const seenModels = new Map<string, NormalizedTurnTokens>()
-      for (const [id, raw] of Object.entries(modelUsage)) {
-        const current = normalizeTurnTokenUsage(raw)
-        if (!current) {
-          continue
-        }
-        seenModels.set(id, current)
-        if (this.needsModelBaseline) {
-          continue
-        }
-        const previous = this.previousModels.get(id)
-        const tokens = previous
+    if (previous && models.size > 0) {
+      const restarted = [...models].some(([id, current]) => {
+        const before = previous.get(id)
+        return before !== undefined && shrank(current, before)
+      })
+      for (const [id, current] of models) {
+        const before = restarted ? undefined : previous.get(id)
+        const tokens = before
           ? normalizeTurnTokenUsage({
-              inputTokens: Math.max(0, current.freshInput - previous.freshInput),
-              outputTokens: Math.max(0, current.output - previous.output),
-              cachedReadTokens: Math.max(0, current.cacheRead - previous.cacheRead),
-              cachedWriteTokens: Math.max(0, current.cacheWrite - previous.cacheWrite)
+              inputTokens: current.freshInput - before.freshInput,
+              outputTokens: current.output - before.output,
+              cachedReadTokens: current.cacheRead - before.cacheRead,
+              cachedWriteTokens: current.cacheWrite - before.cacheWrite
             })
           : current
         if (tokens) {
@@ -78,21 +102,17 @@ export class ClaudeResultCost {
           }
         }
       }
-      if (seenModels.size > 0 || !this.needsModelBaseline) {
-        this.previousModels = seenModels
-        this.needsModelBaseline = false
-      }
-    } else if (turnKey && !seedsReportedCost) {
+    } else {
       const tokens = normalizeTurnTokenUsage(result.usage)
       if (tokens) {
         slices.push({ model, tokens })
       }
     }
+    if (models.size > 0) {
+      this.previousModels = models
+    }
     if (!turnKey) {
       return undefined
-    }
-    if (seedsReportedCost) {
-      return reported
     }
     return (
       this.costs.recordTurnTokens({ turnKey, slices, capturedAt: at, accumulateSteps: true }) ??

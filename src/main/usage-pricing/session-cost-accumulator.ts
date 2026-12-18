@@ -83,6 +83,11 @@ export class SessionCostAccumulator {
     this.baselineReportedAmount = Math.max(this.baselineReportedAmount, cumAmount)
   }
 
+  /** The provider's running total started over (Claude's /clear), so the next report is all new. */
+  restartCumulativeReported(): void {
+    this.cumulativeReported = 0
+  }
+
   recordCumulativeReported(input: {
     turnKey?: string
     amount: number

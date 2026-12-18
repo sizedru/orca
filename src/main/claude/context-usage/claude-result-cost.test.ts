@@ -1,10 +1,9 @@
 import { expect, it } from 'vitest'
 import { ClaudeResultCost } from './claude-result-cost'
 
-it('uses a kept Claude process’s first cumulative cost and tokens as a baseline', () => {
+it('uses a Claude process’s first running totals as a baseline, even when resumed', () => {
   const model = 'claude-opus-5-5'
   const resultCost = new ClaudeResultCost({ initialSessionCost: () => null }, () => model)
-  resultCost.adoptKeptProcess()
 
   expect(
     resultCost.record(
@@ -51,14 +50,22 @@ it('uses a kept Claude process’s first cumulative cost and tokens as a baselin
   })
 })
 
-it('keeps saved spend separate from the first report after a new Claude process starts', () => {
-  const resultCost = new ClaudeResultCost(
-    { initialSessionCost: () => ({ amount: 3, currency: 'USD', capturedAt: 1 }) },
-    () => undefined
-  )
+it('counts everything after /clear restarts the running totals', () => {
+  const model = 'claude-opus-5-5'
+  const resultCost = new ClaudeResultCost({ initialSessionCost: () => null }, () => model)
+  const usage = (outputTokens: number) => ({ [model]: { inputTokens: 10, outputTokens } })
 
-  expect(resultCost.record({ total_cost_usd: 0.1 }, 'first-turn', 2)).toEqual({
-    cost: { amount: 3.1, currency: 'USD', source: 'reported', capturedAt: 2 },
-    turnCost: { amount: 0.1, currency: 'USD', source: 'reported', capturedAt: 2 }
+  resultCost.record({ total_cost_usd: 5, modelUsage: usage(9_000) }, 'resumed', 1)
+  resultCost.record({ total_cost_usd: 5.5, modelUsage: usage(10_000) }, 'before-clear', 2)
+
+  expect(
+    resultCost.record({ total_cost_usd: 0.2, modelUsage: usage(400) }, 'after-clear', 3)?.turnCost
+  ).toEqual({
+    amount: 0.2,
+    currency: 'USD',
+    source: 'reported',
+    model,
+    tokens: { freshInput: 10, output: 400, cacheRead: 0, cacheWrite: 0 },
+    capturedAt: 3
   })
 })
