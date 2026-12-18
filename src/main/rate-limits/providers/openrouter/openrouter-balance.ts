@@ -27,7 +27,7 @@ export function parseOpenRouterCredits(
 }
 
 export async function fetchOpenRouterBalance(): Promise<OpenRouterBalanceResult> {
-  const apiKey = process.env.OPENROUTER_API_KEY?.trim()
+  const apiKey = process.env.ORCA_OPENROUTER_API_KEY?.trim()
   if (!apiKey) {
     return { status: 'no-key' }
   }

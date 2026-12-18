@@ -28,3 +28,13 @@ SELECT date_trunc('day', completed_at) AS day, agent, model,
        sum(cache_read_tokens) AS cache_read, sum(cost_amount) AS cost
 FROM agent_turns GROUP BY 1, 2, 3 ORDER BY 1 DESC;
 ```
+
+## Known weak decision: secrets in environment variables
+
+`ORCA_USAGE_EXPORT_URL` (with the Postgres password) and `ORCA_OPENROUTER_API_KEY` are read from the environment. This was chosen for speed and is a poor long-term choice; revisit it.
+
+- On macOS the LaunchAgent `local.orca.env` runs `launchctl setenv`, which exposes the values to every GUI app and child process of the user, and any process can read them back with `launchctl getenv`. A file with mode 600 does not protect them.
+- The OpenRouter key uses the Orca-specific name `ORCA_OPENROUTER_API_KEY` on purpose, so other tools that read the generic `OPENROUTER_API_KEY` do not pick it up.
+- The Postgres password was pasted into a chat and stored in `~/.config/orca/set-launchd-env.sh`; rotate the `orca_usage` role password.
+
+Better options, in order: keep the secret in the OS store (macOS Keychain via `security find-generic-password`, Windows Credential Manager) and read it only inside Orca; on Linux use a mode 600 `EnvironmentFile=` or `systemd-creds` for the service.
