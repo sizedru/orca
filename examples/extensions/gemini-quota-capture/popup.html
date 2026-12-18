@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gemini quota capture</title>
+    <style>
+      body {
+        box-sizing: border-box;
+        width: 300px;
+        margin: 0;
+        padding: 16px;
+        color: #202124;
+        font:
+          14px/1.45 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 16px;
+      }
+      p {
+        margin: 6px 0;
+      }
+      button {
+        margin-top: 12px;
+        padding: 7px 12px;
+      }
+      .muted {
+        color: #5f6368;
+      }
+      #error {
+        color: #b3261e;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Gemini quota capture</h1>
+    <p id="state" class="muted">Loading status…</p>
+    <p id="error"></p>
+    <p class="muted">Output: Downloads/Orca/gemini-quota.json</p>
+    <button id="capture" type="button">Capture now</button>
+    <script src="file-handle-storage.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxghvUCP1l4MTyTeSqGMc5gKeHHEH9vtt/aJv8hef7tbtM798YEpc4G4odaJazyZjdZb9SUCrgtQ7JAErVsChZn7eHUDV7Di07//Ox+rdb1yBngKHpZjJIgcL/1+BXLm/VQjJCaryCmju3G+q7fOJLDWK5TTlHQDbXYG6klQA5dkN7dqjVVq+eryodTc98hxO82YY1QUgoSl2T95YIvfAmaTYdjLYGWxw2RaLiXHOVCTyEI7R3u+zSqr22HtF8HAmUp2TG6LzJjJlWiaG88bb2008roVzqfjds7M2SvyR4iRnXASNODjhRvrdWmh2WPf6Y1Xs5JbsHSpmIuy99UzAFQIDAQAB",
+  "name": "Orca Gemini Quota Capture",
+  "version": "1.0.0",
+  "description": "Saves Gemini model quota from an authenticated Antigravity tab every five minutes.",
+  "permissions": ["alarms", "nativeMessaging", "scripting", "storage", "tabs", "webRequest"],
+  "host_permissions": ["https://antigravity.google.com/*", "https://aicode.clients6.google.com/*"],
+  "background": { "service_worker": "service-worker.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Gemini quota capture" }
+}

@@ -1,0 +1,91 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "grok-usage-status",
+  "name": "Grok Usage Status",
+  "version": "1.0.0",
+  "description": "Shows Grok, Antigravity Gemini, Claude, Codex, Mistral Vibe and OpenCode Go quotas in Orca.",
+  "engines": { "orca": ">=1.4.248" },
+  "pluginApi": 1,
+  "main": "main.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "mistral-vibe",
+        "title": "Mistral Vibe",
+        "icon": "gauge",
+        "entry": "src/mistral-vibe-panel.tsx",
+        "ui": "components"
+      },
+      {
+        "id": "opencode-go",
+        "title": "OpenCode Go",
+        "icon": "bot",
+        "entry": "src/opencode-go-panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "settings": [
+      {
+        "key": "pacedBaseUrl",
+        "title": "Paced API base URL",
+        "description": "Base URL for the VPN paced service that provides Claude, Codex, Mistral and OpenCode limits.",
+        "type": "string",
+        "default": "http://10.66.20.2:7465"
+      }
+    ],
+    "commands": [
+      { "id": "grok-usage-refresh", "title": "Grok: Обновить лимиты" },
+      { "id": "gemini-usage-refresh", "title": "Gemini: Обновить лимиты" },
+      { "id": "claude-usage-refresh", "title": "Claude: Обновить лимиты" },
+      { "id": "codex-usage-refresh", "title": "Codex: Обновить лимиты" },
+      { "id": "mistral-usage-refresh", "title": "Mistral: Обновить лимиты" },
+      { "id": "opencode-usage-refresh", "title": "OpenCode Go: Обновить лимиты" }
+    ],
+    "statusBarItems": [
+      {
+        "id": "claude-usage-status",
+        "text": "CLAUDE — —",
+        "icon": "bot",
+        "tooltip": "Загрузка лимитов Claude",
+        "command": "claude-usage-refresh"
+      },
+      {
+        "id": "codex-usage-status",
+        "text": "CODEX — —",
+        "icon": "bot",
+        "tooltip": "Загрузка лимитов Codex",
+        "command": "codex-usage-refresh"
+      },
+      {
+        "id": "gemini-usage-status",
+        "text": "GEMINI — —",
+        "icon": "bot",
+        "tooltip": "Загрузка лимитов Gemini",
+        "command": "gemini-usage-refresh"
+      },
+      {
+        "id": "grok-usage-status",
+        "text": "GROK — —",
+        "icon": "bot",
+        "tooltip": "Загрузка лимитов Grok",
+        "command": "grok-usage-refresh"
+      },
+      {
+        "id": "mistral-vibe-status",
+        "text": "MISTRAL — —",
+        "icon": "bot",
+        "tooltip": "Загрузка лимитов Mistral Vibe",
+        "command": "mistral-usage-refresh"
+      },
+      {
+        "id": "opencode-go-status",
+        "text": "OPENCODE — — —",
+        "icon": "bot",
+        "tooltip": "Загрузка лимитов OpenCode Go",
+        "command": "opencode-usage-refresh"
+      }
+    ]
+  },
+  "capabilities": [{ "kind": "settings:own" }]
+}
