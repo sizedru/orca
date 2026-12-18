@@ -127,6 +127,11 @@ export function buildModelLookupCandidates(rawModelId: string): string[] {
     }
   }
 
+  push(normalized.replace(/^(grok-\d+-\d+)-build(?:-fast)?$/, '$1'))
+  if (/^opencode(?:-go)?\//i.test(base)) {
+    push(normalized.replace(/-free$/, ''))
+  }
+
   return candidates
 }
 
