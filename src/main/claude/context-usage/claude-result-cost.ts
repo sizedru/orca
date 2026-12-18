@@ -55,7 +55,7 @@ export class ClaudeResultCost {
     let reported: AgentSessionContextUsage | undefined
     if (typeof amount === 'number' && Number.isFinite(amount) && amount >= 0) {
       if (this.lastTotal === null) {
-        this.costs.seedReplayedProcessCost(amount)
+        this.costs.adoptProcessTotal(amount)
         const cost = this.costs.currentSessionCost(at)
         reported = cost ? { cost } : undefined
       } else {

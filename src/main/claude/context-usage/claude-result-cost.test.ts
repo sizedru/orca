@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { ClaudeResultCost } from './claude-result-cost'
 
-it('uses a Claude process’s first running totals as a baseline, even when resumed', () => {
+it('counts a Claude process’s first running totals as neither turn nor session spend', () => {
   const model = 'claude-opus-5-5'
   const resultCost = new ClaudeResultCost({ initialSessionCost: () => null }, () => model)
 
@@ -20,7 +20,7 @@ it('uses a Claude process’s first running totals as a baseline, even when resu
       'turn-before-restart',
       1
     )
-  ).toEqual({ cost: { amount: 61.79, currency: 'USD', source: 'reported', capturedAt: 1 } })
+  ).toBeUndefined()
 
   expect(
     resultCost.record(
@@ -38,7 +38,7 @@ it('uses a Claude process’s first running totals as a baseline, even when resu
       2
     )
   ).toEqual({
-    cost: { amount: 62.09, currency: 'USD', source: 'reported', capturedAt: 2 },
+    cost: { amount: 0.3, currency: 'USD', source: 'reported', capturedAt: 2 },
     turnCost: {
       amount: 0.3,
       currency: 'USD',

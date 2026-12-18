@@ -83,6 +83,14 @@ export class SessionCostAccumulator {
     this.baselineReportedAmount = Math.max(this.baselineReportedAmount, cumAmount)
   }
 
+  /** A process's first running total: spend already counted elsewhere, so only later reports add. */
+  adoptProcessTotal(amount: number, currency = 'USD'): void {
+    if (Number.isFinite(amount) && amount >= 0) {
+      this.currency = currency
+      this.cumulativeReported = amount
+    }
+  }
+
   /** The provider's running total started over (Claude's /clear), so the next report is all new. */
   restartCumulativeReported(): void {
     this.cumulativeReported = 0
