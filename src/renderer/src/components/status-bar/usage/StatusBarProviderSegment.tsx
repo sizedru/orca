@@ -28,7 +28,11 @@ import {
   isUsageStatusNotice,
   isUsageWaitingForCli
 } from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
-import { getTightestUsageSection, getUsageHeadlineSection } from './usage-headline-sections'
+import {
+  getCompactUsageHeadlineSection,
+  getTightestUsageSection,
+  getUsageHeadlineSection
+} from './usage-headline-sections'
 import { formatBareUsagePercentage } from './usage-percentage-label'
 import { formatUsageChipTitle } from './usage-chip-title'
 import { ApiSpendChip } from './ApiSpendChip'
@@ -66,7 +70,8 @@ function WindowLabel({
   display,
   showLabel = true,
   labelFirst = false,
-  compact = false
+  compact = false,
+  urgent = false
 }: {
   w: RateLimitWindow
   label: string
@@ -75,9 +80,12 @@ function WindowLabel({
   labelFirst?: boolean
   /** Compact bar: a regular-weight bright number with a smaller unit at 70% of its color. */
   compact?: boolean
+  /** The weekly allowance is nearly spent; the number turns red. */
+  urgent?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const text = formatBareUsagePercentage(w.usedPercent, display, t)
+  const valueClass = urgent ? 'text-red-500' : 'text-foreground'
   if (compact) {
     const value = String(getDisplayedUsagePercentage(w.usedPercent, display))
     const at = text.indexOf(value)
@@ -91,9 +99,9 @@ function WindowLabel({
           ''
         )}
         {at === -1 ? (
-          <span className="text-foreground">{text}</span>
+          <span className={valueClass}>{text}</span>
         ) : (
-          <span className="text-foreground">
+          <span className={valueClass}>
             {unit(text.slice(0, at))}
             {value}
             {unit(text.slice(at + value.length))}
@@ -108,7 +116,7 @@ function WindowLabel({
     )
   }
   return (
-    <span className="tabular-nums">
+    <span className={urgent ? 'tabular-nums text-red-500' : 'tabular-nums'}>
       {showLabel && labelFirst ? `${label} ` : ''}
       {text}
       {showLabel && !labelFirst ? ` ${label}` : ''}
@@ -255,11 +263,14 @@ export function ProviderSegment({
   const calm = p ? isUsageWaitingForCli(p) : false
   const calmClock = useNow(60_000, calm && p?.status === 'error')
   const tightest = p
-    ? mode === 'compact' || p.provider === 'antigravity' || p.provider === 'claude'
-      ? getUsageHeadlineSection(p, t, 'all')
-      : getTightestUsageSection(p, t, 'all')
+    ? mode === 'compact'
+      ? getCompactUsageHeadlineSection(p, t)
+      : p.provider === 'antigravity' || p.provider === 'claude'
+        ? getUsageHeadlineSection(p, t, 'all')
+        : getTightestUsageSection(p, t, 'all')
     : null
   const showLabels = mode === 'verbose' || !compact
+  const weeklyNearlySpent = p?.weekly ? 100 - clampUsedPercent(p.weekly.usedPercent) < 10 : false
   // Why: gate only the clock, never the label, so visibility can't change width and re-trigger itself.
   const now = useResetCountdownClock(
     !p
@@ -402,6 +413,7 @@ export function ProviderSegment({
               showLabel={showLabels && section.label !== '' && !(compactBar && section.labelFirst)}
               labelFirst={section.labelFirst}
               compact={compactBar}
+              urgent={weeklyNearlySpent}
             />
           </React.Fragment>
         ))

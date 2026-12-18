@@ -11,7 +11,11 @@ import type { Translate } from '@/i18n/use-translate'
 import { validResetAt } from '../../../../../shared/agent-usage/rate-limits/rate-limit-reset-format'
 import { formatWindowLabel } from '../../../../../shared/agent-usage/rate-limits/rate-limit-window-label'
 import { formatCompactResetDuration } from '../usage/rate-limit-window-localized-label'
-import { getUsageHeadlineSection, isScopedUsageWindow } from '../usage/usage-headline-sections'
+import {
+  getCompactUsageHeadlineSection,
+  getUsageHeadlineSection,
+  isScopedUsageWindow
+} from '../usage/usage-headline-sections'
 import { isGroupedUsagePool } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { clampUsedPercent } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { USAGE_WARNING_PERCENT } from '../usage/usage-health-tone'
@@ -26,9 +30,15 @@ export type StatusBarUsageSection = {
 
 const STATUS_BAR_BUCKET_NAMES = new Set(['Flash', 'Pro', '1.5 Pro'])
 
-function getHeadlineSections(p: ProviderRateLimits, t: Translate): StatusBarUsageSection[] {
+function getHeadlineSections(
+  p: ProviderRateLimits,
+  t: Translate,
+  compact = false
+): StatusBarUsageSection[] {
   // Why 'all': the status bar keeps Claude Fable in its headline, while Cursor/Copilot/Antigravity still pick their primary pool.
-  const headline = getUsageHeadlineSection(p, t, 'all')
+  const headline = compact
+    ? getCompactUsageHeadlineSection(p, t)
+    : getUsageHeadlineSection(p, t, 'all')
   if (!headline) {
     return []
   }
@@ -190,7 +200,7 @@ export function getStatusBarUsageSections(
     return []
   }
   if (mode === 'compact') {
-    return getHeadlineSections(p, t)
+    return getHeadlineSections(p, t, true)
   }
   if (p.buckets?.length) {
     const rendered = getRenderedStatusBarBuckets(p)

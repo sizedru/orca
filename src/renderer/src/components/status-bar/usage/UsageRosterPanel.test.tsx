@@ -107,13 +107,13 @@ it('sorts readings worst-first and places error and placeholder chips at the end
   ]
 
   expect(sortUsageRosterProviders(providers).map((p) => p.provider)).toEqual([
+    'antigravity',
     'codex',
     'claude',
-    'antigravity',
     'grok',
+    'opencode-go',
     'copilot',
     'cursor',
-    'opencode-go',
     'gemini'
   ])
 })
