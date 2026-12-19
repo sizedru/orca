@@ -238,6 +238,8 @@ function buildAgentResumeInvocation(
       return `${baseCommand} resume ${sessionArg}`
     case 'cline':
       return `${baseCommand} --id ${sessionArg}`
+    case 'maki':
+      return `${baseCommand} -r ${sessionArg}`
     case 'qoder':
     case 'codebuddy':
     case 'claude':

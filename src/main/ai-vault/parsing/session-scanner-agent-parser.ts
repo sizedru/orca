@@ -19,6 +19,7 @@ import {
 } from '../scanners/session-scanner-graph-parsers'
 import { parseKimiSessionFile } from '../scanners/kimi/session-scanner-kimi-parser'
 import { parseMuseSessionFile } from '../scanners/muse/session-scanner-muse-parser'
+import { parseMakiSessionFile } from '../scanners/maki/session-scanner-maki-parser'
 import { splitOpenCodeSqliteCandidate } from '../../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
 import { parseJcodeSessionFile } from '../scanners/jcode/session-scanner-jcode-parser'
 import { parseKiroSessionFile } from '../scanners/kiro/session-scanner-kiro-parser'
@@ -180,6 +181,8 @@ export async function parseAgentSessionFile(
       return parseKimiSessionFile(candidate.file, platform, messages, signal)
     case 'muse':
       return parseMuseSessionFile(candidate.file, platform, messages, signal, onSkippedRecords)
+    case 'maki':
+      return parseMakiSessionFile(candidate.file, platform, messages, signal, onSkippedRecords)
     case 'jcode':
       return parseJcodeSessionFile(candidate.file, platform, messages, signal)
     case 'kiro':
