@@ -19,13 +19,9 @@ function modelTotals(value: unknown): Map<string, NormalizedTurnTokens> {
   return totals
 }
 
+// Result `usage` undercounts fresh input and output next to `modelUsage` on tool turns; cache counts match.
 function sameTokens(left: NormalizedTurnTokens, right: NormalizedTurnTokens): boolean {
-  return (
-    left.freshInput === right.freshInput &&
-    left.output === right.output &&
-    left.cacheRead === right.cacheRead &&
-    left.cacheWrite === right.cacheWrite
-  )
+  return left.cacheRead === right.cacheRead && left.cacheWrite === right.cacheWrite
 }
 
 function shrank(current: NormalizedTurnTokens, previous: NormalizedTurnTokens): boolean {
