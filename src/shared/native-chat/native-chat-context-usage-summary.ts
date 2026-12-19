@@ -126,7 +126,8 @@ export function formatTurnCost(turnCost: AgentSessionTurnCost, locale?: string):
     return '—'
   }
   const formatted = formatCurrencyAmount(turnCost.amount, turnCost.currency, locale)
-  return turnCost.source === 'openrouter' ? `${formatted} (OR)` : formatted
+  const priced = turnCost.source === 'openrouter' ? `${formatted} (OR)` : formatted
+  return turnCost.check ? `${priced} ⚠` : priced
 }
 
 /** Rounds to micro-units so a raw float never leaks into the label (`0.30000000000000004`). */

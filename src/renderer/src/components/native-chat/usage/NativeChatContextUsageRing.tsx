@@ -243,7 +243,12 @@ export function NativeChatContextUsageRing({
                   <span className="text-muted-foreground">
                     {t('components.native-chat.contextUsage.lastTurnCost', 'Last turn')}
                   </span>
-                  <span className="tabular-nums text-foreground">
+                  <span
+                    className={cn(
+                      'tabular-nums',
+                      usage.turnCost.check ? 'text-destructive' : 'text-foreground'
+                    )}
+                  >
                     {formatTurnCost(usage.turnCost, intlLocale)}
                   </span>
                 </div>

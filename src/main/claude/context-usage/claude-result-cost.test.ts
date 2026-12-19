@@ -98,19 +98,18 @@ it('stays a baseline when the launch says resumed but the first totals look like
   )
 
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-  expect(
-    resultCost.record(
-      {
-        total_cost_usd: 0.17,
-        usage: { input_tokens: 4, output_tokens: 373, cache_creation_input_tokens: 40_000 },
-        modelUsage: {
-          [model]: { inputTokens: 9, outputTokens: 400, cacheCreationInputTokens: 40_000 }
-        }
-      },
-      'first',
-      1
-    )?.cost?.source
-  ).not.toBe('reported')
+  const recorded = resultCost.record(
+    {
+      total_cost_usd: 0.17,
+      usage: { input_tokens: 4, output_tokens: 373, cache_creation_input_tokens: 40_000 },
+      modelUsage: {
+        [model]: { inputTokens: 9, outputTokens: 400, cacheCreationInputTokens: 40_000 }
+      }
+    },
+    'first',
+    1
+  )
+  expect(recorded?.turnCost).toMatchObject({ source: 'openrouter', check: true })
   expect(warn).toHaveBeenCalled()
   warn.mockRestore()
 })

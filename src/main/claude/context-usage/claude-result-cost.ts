@@ -42,6 +42,7 @@ export class ClaudeResultCost {
   private readonly costs = new SessionCostAccumulator()
   private lastTotal: number | null = null
   private previousModels: Map<string, NormalizedTurnTokens> | null = null
+  private signalsDisagreed = false
 
   constructor(
     sink: Pick<StructuredAgentSessionEventSink, 'initialSessionCost'>,
@@ -74,6 +75,7 @@ export class ClaudeResultCost {
         usage: turn,
         modelUsage: Object.fromEntries(totals.map((t, i) => [i, t]))
       })
+      this.signalsDisagreed = true
       return false
     }
     return byTokens && resumes !== true
@@ -156,9 +158,13 @@ export class ClaudeResultCost {
     if (!turnKey) {
       return undefined
     }
-    return (
+    const usage =
       this.costs.recordTurnTokens({ turnKey, slices, capturedAt: at, accumulateSteps: true }) ??
       reported
-    )
+    const flagged = this.signalsDisagreed
+    this.signalsDisagreed = false
+    return flagged && usage?.turnCost
+      ? { ...usage, turnCost: { ...usage.turnCost, check: true } }
+      : usage
   }
 }

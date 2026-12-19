@@ -73,6 +73,8 @@ export type AgentSessionTurnCost = {
   source: AgentSessionCostSource
   model?: string
   tokens?: AgentSessionTurnTokens
+  /** Orca's two first-turn checks disagreed, so this price may be wrong. */
+  check?: true
   capturedAt: number
 }
 
@@ -211,6 +213,7 @@ function sameTurnCost(left?: AgentSessionTurnCost, right?: AgentSessionTurnCost)
     left.currency === right.currency &&
     left.source === right.source &&
     left.model === right.model &&
+    left.check === right.check &&
     left.tokens?.freshInput === right.tokens?.freshInput &&
     left.tokens?.output === right.tokens?.output &&
     left.tokens?.cacheRead === right.tokens?.cacheRead &&

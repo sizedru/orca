@@ -47,6 +47,8 @@ function turnStatusLabel(
 }
 
 /** Run the clock beneath the prompt; after settlement its duration toggles turn details. */
+const CHECK_TITLE = 'Cost checks disagreed for this turn; the price may be off'
+
 export function NativeChatWorkingStatus({
   bot,
   pendingLabel,
@@ -122,7 +124,14 @@ export function NativeChatWorkingStatus({
       {identity}
       {bot?.showName ? <span className="mr-1 text-chat-foreground">{bot.name}</span> : null}
       <span>{label}</span>
-      {costText ? <span className="whitespace-nowrap text-xs">· {costText}</span> : null}
+      {costText ? (
+        <span
+          className={cn('whitespace-nowrap text-xs', cost?.check && 'text-destructive')}
+          title={cost?.check ? CHECK_TITLE : undefined}
+        >
+          · {costText}
+        </span>
+      ) : null}
       {caret}
     </>
   )

@@ -41,6 +41,7 @@ export const AgentSessionTurnCostSchema = lazyZodSchema(() =>
     source: AgentSessionCostSourceSchema,
     model: ModelId.optional(),
     tokens: AgentSessionTurnTokensSchema.optional(),
+    check: z.literal(true).optional(),
     capturedAt: CapturedAt
   })
 )
