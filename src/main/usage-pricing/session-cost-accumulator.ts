@@ -83,6 +83,17 @@ export class SessionCostAccumulator {
     this.baselineReportedAmount = Math.max(this.baselineReportedAmount, cumAmount)
   }
 
+  /** An agent that resumes its own running total without replaying it continues from the saved spend. */
+  continueSavedTotal(amount: number): void {
+    if (this.registeredSeed || this.cumulativeReported > 0) {
+      return
+    }
+    this.loadInitialCost()
+    if (amount >= this.baselineReportedAmount) {
+      this.cumulativeReported = this.baselineReportedAmount
+    }
+  }
+
   /** A process's first running total: spend already counted elsewhere, so only later reports add. */
   adoptProcessTotal(amount: number, currency = 'USD'): void {
     if (Number.isFinite(amount) && amount >= 0) {

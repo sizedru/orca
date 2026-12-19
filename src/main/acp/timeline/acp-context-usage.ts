@@ -78,6 +78,9 @@ export class AcpContextTimeline {
       this.modelHints.set(turn, meta.modelHint)
     }
     const wireCost = readReportedCost(update, at)
+    if (wireCost) {
+      this.costs.continueSavedTotal(wireCost.amount)
+    }
     const reported = wireCost
       ? this.costs.recordCumulativeReported({
           ...wireCost,

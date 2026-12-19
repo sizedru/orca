@@ -131,7 +131,8 @@ export function providerTimelineSink(
     written,
     observeSettledTurns,
     bindLiveText,
-    publishLiveText
+    publishLiveText,
+    initialSessionCost
   } = sink
   if (!tryAppendTransition) {
     return null
@@ -144,6 +145,7 @@ export function providerTimelineSink(
       ? { observeSettledTurns: (listener) => observeSettledTurns.call(sink, listener) }
       : {}),
     ...(written ? { written: () => written.call(sink) } : {}),
+    ...(initialSessionCost ? { initialSessionCost: () => initialSessionCost.call(sink) } : {}),
     ...(setActivity
       ? {
           setActivity: (activity: AgentSessionTurnActivity | null) =>

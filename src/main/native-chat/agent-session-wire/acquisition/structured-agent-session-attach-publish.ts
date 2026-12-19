@@ -50,12 +50,10 @@ export type AttachAttempt = {
 export async function bindAttachedEventSink(
   context: StructuredAgentSessionAttachContext,
   sessionId: string,
-  { owner, eventSink, journal, fence }: BoundAttach
+  { eventSink, journal, fence }: Pick<BoundAttach, 'eventSink' | 'journal' | 'fence'>
 ): Promise<void> {
-  const savedCost =
-    owner === 'acquired'
-      ? (await journal.reads.contextUsage({ includeCost: true })).cost
-      : undefined
+  // A kept child may not have read its starting cost yet, so every bind supplies it.
+  const savedCost = (await journal.reads.contextUsage({ includeCost: true })).cost
   eventSink.bind({
     journal,
     ...(savedCost ? { initialSessionCost: savedCost } : {}),
