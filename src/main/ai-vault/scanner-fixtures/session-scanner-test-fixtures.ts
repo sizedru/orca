@@ -79,6 +79,7 @@ export function isolatedScanRoots(root: string) {
     kimiSessionsDir: join(root, 'kimi-sessions'),
     dshSessionsDir: join(root, 'dsh-sessions'),
     museSessionsDir: join(root, 'muse-sessions'),
+    makiSessionsDir: join(root, 'maki-sessions'),
     jcodeSessionsDir: join(root, 'jcode-sessions'),
     kiroSessionsDir: join(root, 'kiro-sessions'),
     kiroV3SessionsDir: join(root, 'kiro-v3-sessions'),

@@ -152,6 +152,7 @@ export const AI_VAULT_SCOPE_CWD_SOURCES: Record<AiVaultAgent, SessionScopeCwdSou
     64 * 1024
   ),
   qoder: head((record) => record.cwd),
+  maki: head((record) => (record.t === 'header' ? record.cwd : undefined)),
   omp: SESSION_HEADER,
   'prime-agent': SESSION_HEADER,
   openclaw: SESSION_HEADER,

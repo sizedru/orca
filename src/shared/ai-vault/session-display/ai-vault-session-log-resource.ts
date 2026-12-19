@@ -71,6 +71,7 @@ const logFileResolvers = {
   // The primary wire path requires state contents unavailable in a History row.
   kimi: () => null,
   muse: jsonlLog,
+  maki: jsonlLog,
   jcode: jsonLog,
   kiro: (filePath) =>
     kiroV3TranscriptPathForManifest(filePath) || kiroTranscriptPathForMetadata(filePath) || null,

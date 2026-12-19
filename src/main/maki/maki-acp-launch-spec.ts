@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
+import { resumeInvocationFromOptions } from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import type { AgentSessionModelOption } from '../../shared/agent-session/options/model-catalog/agent-session-model-option'
 
 export function parseMakiModelListing(stdout: string): AgentSessionModelOption[] {
@@ -39,8 +40,12 @@ export const MAKI_LAUNCH_SPEC: AcpLaunchSpec = {
   compactionInstructions: true,
   transcriptImport: null,
   sessionHistory: {
-    rowAgents: [],
+    rowAgents: ['maki'],
     rowSessionId: (link) => link.handle.nativeId,
-    parseResumeArgs: () => null
+    parseResumeArgs: (args) =>
+      resumeInvocationFromOptions(args, {
+        targetless: ['-c', '--continue'],
+        markers: ['-r', '--resume', '-s', '--session']
+      })
   }
 }

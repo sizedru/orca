@@ -19,6 +19,7 @@ import { devinSessionsDbDependencyPath } from '../scanners/devin/session-scanner
 import { droidSettingsPathForTranscript } from '../scanners/droid/session-scanner-droid-settings'
 import { resolveKimiSessionsDir } from '../scanners/kimi/session-scanner-kimi-paths'
 import { resolveMuseSessionsDir } from '../../../shared/agent-hook-listener/providers/muse/muse-session-log'
+import { resolveMakiSessionsDir } from '../scanners/maki/session-scanner-maki-paths'
 import { KIRO_AGENT_SOURCE } from '../scanners/kiro/session-scanner-kiro-sources'
 
 import { OPENCLAW_AGENT_SOURCE } from '../scanners/openclaw/openclaw-session-layout'
@@ -295,6 +296,18 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     extensions: ['.jsonl'],
     // Exclude log, SQLite and materialized-projection sidecars.
     filePredicate: (filePath) => basename(filePath) === 'session.jsonl'
+  },
+  maki: {
+    rootDirs: (options, wslHomeDirs) =>
+      sessionRootDirs(resolveMakiSessionsDir(options.makiSessionsDir), wslHomeDirs, [
+        '.local',
+        'state',
+        'maki',
+        'sessions'
+      ]),
+    extensions: ['.jsonl'],
+    // Sessions sit flat in the root; its subfolders hold locks.
+    directoryPredicate: () => false
   },
   dsh: DSH_AGENT_SOURCE
 }
