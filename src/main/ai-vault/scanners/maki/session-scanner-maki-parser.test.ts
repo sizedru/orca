@@ -80,7 +80,10 @@ it('reads a Maki session: its saved title, words, folder, model and running toke
   ]
   await writeFile(path, `${lines.map((line) => JSON.stringify(line)).join('\n')}\n`)
 
-  const session = await parseMakiSessionFile({ path, mtimeMs: 1_797_630_400_000 }, 'darwin')
+  const session = await parseMakiSessionFile(
+    { path, mtimeMs: 1_797_630_400_000, modifiedAt: '2026-12-18T21:46:40.000Z' },
+    'darwin'
+  )
 
   expect(session).toMatchObject({
     agent: 'maki',
