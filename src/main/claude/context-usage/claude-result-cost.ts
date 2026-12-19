@@ -77,7 +77,8 @@ export class ClaudeResultCost {
     }
     const turn = normalizeTurnTokenUsage(result.usage)
     const totals = [...models.values()]
-    const byTokens = turn !== null && totals.length === 1 && sameTokens(totals[0]!, turn)
+    // `usage` covers only the main model; helper models (e.g. haiku) add extra modelUsage entries.
+    const byTokens = turn !== null && totals.some((entry) => sameTokens(entry, turn))
     const resumes = this.launchResumes()
     if (resumes !== undefined && resumes === byTokens) {
       // Two independent signals disagree; stay conservative and surface it for follow-up.

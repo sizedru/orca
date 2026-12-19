@@ -89,6 +89,40 @@ it('prices a new chat’s first turn exactly when the process totals are only th
   ).toEqual({ amount: 0.17, currency: 'USD', source: 'reported', capturedAt: 1 })
 })
 
+it('prices a new chat’s first turn exactly when a helper model also ran', () => {
+  const model = 'claude-sonnet-5-5'
+  const resultCost = new ClaudeResultCost(
+    { initialSessionCost: () => null },
+    () => model,
+    () => false
+  )
+
+  expect(
+    resultCost.record(
+      {
+        total_cost_usd: 0.0991,
+        usage: {
+          input_tokens: 4,
+          output_tokens: 514,
+          cache_read_input_tokens: 75_033,
+          cache_creation_input_tokens: 33_608
+        },
+        modelUsage: {
+          'claude-haiku-5-5': { inputTokens: 11_440, outputTokens: 26 },
+          [model]: {
+            inputTokens: 4,
+            outputTokens: 514,
+            cacheReadInputTokens: 75_033,
+            cacheCreationInputTokens: 33_608
+          }
+        }
+      },
+      'first',
+      1
+    )?.cost
+  ).toEqual({ amount: 0.0991, currency: 'USD', source: 'reported', capturedAt: 1 })
+})
+
 it('stays a baseline when the launch says resumed but the first totals look like one turn', () => {
   const model = 'claude-sonnet-5-5'
   const resultCost = new ClaudeResultCost(
