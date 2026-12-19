@@ -6,6 +6,9 @@ import {
   normalizeTurnTokenUsage,
   type NormalizedTurnTokens
 } from '../../usage-pricing/token-usage-normalizer'
+import { appendFile, mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { getLogsDirectory } from '../../observability/logs-directory'
 import { claudeRecord } from '../structured/journal/claude-structured-item-translation'
 
 function modelTotals(value: unknown): Map<string, NormalizedTurnTokens> {
@@ -22,6 +25,15 @@ function modelTotals(value: unknown): Map<string, NormalizedTurnTokens> {
 // Result `usage` undercounts fresh input and output next to `modelUsage` on tool turns; cache counts match.
 function sameTokens(left: NormalizedTurnTokens, right: NormalizedTurnTokens): boolean {
   return left.cacheRead === right.cacheRead && left.cacheWrite === right.cacheWrite
+}
+
+function logDisagreement(details: unknown): void {
+  console.warn('[claude-result-cost] fresh-first-turn signals disagree', details)
+  const dir = getLogsDirectory()
+  const line = `${new Date().toISOString()} ${JSON.stringify(details)}\n`
+  void mkdir(dir, { recursive: true })
+    .then(() => appendFile(join(dir, 'cost-check.log'), line))
+    .catch(() => {})
 }
 
 function shrank(current: NormalizedTurnTokens, previous: NormalizedTurnTokens): boolean {
@@ -69,11 +81,11 @@ export class ClaudeResultCost {
     const resumes = this.launchResumes()
     if (resumes !== undefined && resumes === byTokens) {
       // Two independent signals disagree; stay conservative and surface it for follow-up.
-      console.warn('[claude-result-cost] fresh-first-turn signals disagree', {
+      logDisagreement({
         launchResumesTranscript: resumes,
         tokensMatchTurn: byTokens,
         usage: turn,
-        modelUsage: Object.fromEntries(totals.map((t, i) => [i, t]))
+        modelUsage: Object.fromEntries(models)
       })
       this.signalsDisagreed = true
       return false
