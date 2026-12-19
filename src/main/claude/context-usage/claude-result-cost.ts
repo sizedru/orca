@@ -45,7 +45,8 @@ export class ClaudeResultCost {
 
   constructor(
     sink: Pick<StructuredAgentSessionEventSink, 'initialSessionCost'>,
-    private readonly model: () => string | undefined
+    private readonly model: () => string | undefined,
+    private readonly launchResumes: () => boolean | undefined = () => undefined
   ) {
     this.costs.bindJournal(sink)
     this.initialCost = sink.initialSessionCost
@@ -63,7 +64,19 @@ export class ClaudeResultCost {
     }
     const turn = normalizeTurnTokenUsage(result.usage)
     const totals = [...models.values()]
-    return turn !== null && totals.length === 1 && sameTokens(totals[0]!, turn)
+    const byTokens = turn !== null && totals.length === 1 && sameTokens(totals[0]!, turn)
+    const resumes = this.launchResumes()
+    if (resumes !== undefined && resumes === byTokens) {
+      // Two independent signals disagree; stay conservative and surface it for follow-up.
+      console.warn('[claude-result-cost] fresh-first-turn signals disagree', {
+        launchResumesTranscript: resumes,
+        tokensMatchTurn: byTokens,
+        usage: turn,
+        modelUsage: Object.fromEntries(totals.map((t, i) => [i, t]))
+      })
+      return false
+    }
+    return byTokens && resumes !== true
   }
 
   record(

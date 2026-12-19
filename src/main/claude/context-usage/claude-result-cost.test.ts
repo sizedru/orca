@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { ClaudeResultCost } from './claude-result-cost'
 
 it('counts a Claude process’s first running totals as neither turn nor session spend', () => {
@@ -87,4 +87,30 @@ it('prices a new chat’s first turn exactly when the process totals are only th
       1
     )?.cost
   ).toEqual({ amount: 0.17, currency: 'USD', source: 'reported', capturedAt: 1 })
+})
+
+it('stays a baseline when the launch says resumed but the first totals look like one turn', () => {
+  const model = 'claude-sonnet-5-5'
+  const resultCost = new ClaudeResultCost(
+    { initialSessionCost: () => null },
+    () => model,
+    () => true
+  )
+
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  expect(
+    resultCost.record(
+      {
+        total_cost_usd: 0.17,
+        usage: { input_tokens: 4, output_tokens: 373, cache_creation_input_tokens: 40_000 },
+        modelUsage: {
+          [model]: { inputTokens: 9, outputTokens: 400, cacheCreationInputTokens: 40_000 }
+        }
+      },
+      'first',
+      1
+    )?.cost?.source
+  ).not.toBe('reported')
+  expect(warn).toHaveBeenCalled()
+  warn.mockRestore()
 })

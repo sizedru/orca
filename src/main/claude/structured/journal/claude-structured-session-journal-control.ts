@@ -34,7 +34,11 @@ export function createClaudeSessionJournalTranslator(
     ? createClaudeJournalTranslator({
         sink,
         delivery: attempt.delivery,
-        resultCost: new ClaudeResultCost(sink, () => currentSession()?.reportedOptions.model),
+        resultCost: new ClaudeResultCost(
+          sink,
+          () => currentSession()?.reportedOptions.model,
+          () => attempt.launch?.resumesTranscript
+        ),
         account: () => attempt.launch?.account,
         externalAuth: () => currentSession()?.usesExternalAuth === true,
         model: () => {
