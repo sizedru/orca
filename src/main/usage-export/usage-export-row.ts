@@ -77,6 +77,11 @@ export function buildUsageExportRow(
     return null
   }
   const tokens = isUsageRecord(turnCost.tokens) ? turnCost.tokens : {}
+  const startedAt = finiteNumber(body.startedAt ?? body.requestedAt)
+  const completedAt = finiteNumber(body.completedAt)
+  // Most ACP agents state no duration of their own.
+  const elapsedMs =
+    startedAt === null || completedAt === null ? null : Math.max(0, completedAt - startedAt)
   const separator = source.workspaceId.indexOf('::')
   return {
     turnId: `${host}:${source.sessionId}:${source.epoch}:${source.itemId}`,
@@ -87,9 +92,9 @@ export function buildUsageExportRow(
     sessionId: source.sessionId,
     workspaceId: source.workspaceId,
     workspacePath: separator === -1 ? '' : source.workspaceId.slice(separator + 2),
-    startedAt: toDate(body.startedAt ?? body.requestedAt),
-    completedAt: toDate(body.completedAt),
-    durationMs: finiteNumber(body.durationMs),
+    startedAt: toDate(startedAt),
+    completedAt: toDate(completedAt),
+    durationMs: finiteNumber(body.durationMs) ?? elapsedMs,
     inputTokens: tokenCount(tokens.freshInput),
     outputTokens: tokenCount(tokens.output),
     cacheReadTokens: tokenCount(tokens.cacheRead),

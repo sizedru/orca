@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import type { AcpLaunchSpec } from '../acp/launch/acp-launch-contract'
+import { connectMakiAcpAgent } from './maki-acp-usage'
 import { resumeInvocationFromOptions } from '../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import type { AgentSessionModelOption } from '../../shared/agent-session/options/model-catalog/agent-session-model-option'
 
@@ -17,6 +18,7 @@ export function parseMakiModelListing(stdout: string): AgentSessionModelOption[]
 export const MAKI_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'maki',
   command: 'maki',
+  connect: connectMakiAcpAgent,
   args: ({ model }) => (model ? ['acp', '--model', model] : ['acp']),
   launchesWithModel: true,
   env: {},

@@ -56,6 +56,9 @@ it('maps a persisted turn row to an export row and waits for late cost revisions
     currency: 'USD',
     costSource: 'openrouter'
   })
+  const untimed = { ...source, payloadJson: payload.replace('"durationMs":4000,', '') }
+  expect(untimed.payloadJson).not.toContain('durationMs')
+  expect(buildUsageExportRow(untimed, 'denis')?.durationMs).toBe(4_000)
   expect(usageExportTurnSettled(source, 5_000 + 44_000)).toBe(false)
   expect(usageExportTurnSettled(source, 5_000 + 45_000)).toBe(true)
   expect(usageExportTurnSettled({ ...source, lifecycleState: 'running' }, 1e12)).toBe(false)
