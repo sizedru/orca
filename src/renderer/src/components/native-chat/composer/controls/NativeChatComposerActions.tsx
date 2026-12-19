@@ -73,6 +73,8 @@ export type NativeChatComposerActionsProps = {
   onExitGoalMode?: () => void
   /** Absent until the session has reported or the transcript can estimate. */
   contextUsage?: NativeChatContextUsageSummary | null
+  /** When the latest turn ended: the prompt-cache countdown's start. */
+  lastTurnEndedAt?: number | null
   /** The chat's agent, whose permission modes the picker describes. */
   agent?: string
   /** A launch prompt: Attach and dictation are its only controls; launching is the panel's. */
@@ -110,6 +112,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   harnessSwitch,
   onExitGoalMode,
   contextUsage,
+  lastTurnEndedAt,
   focusComposer,
   agent,
   launchPrompt = false
@@ -124,7 +127,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     snapshot: sessionOptionsSnapshot,
     focusComposer
   })
-  const cacheCountdown = useNativeChatCacheCountdown(isWorking)
+  const cacheCountdown = useNativeChatCacheCountdown(isWorking, lastTurnEndedAt)
   // Like Enter, a typed draft sends while the agent works; Esc still stops.
   const stops = isWorking && !hasDraft
   const handleCriticalAction = (event: React.MouseEvent<HTMLButtonElement>): void => {

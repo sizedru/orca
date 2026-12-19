@@ -12,3 +12,11 @@ export function useNativeChatContextUsageSummary(
   const usage = structuredTransport?.contextUsage ?? null
   return useMemo(() => (usage ? summarizeContextUsage(usage) : null), [usage])
 }
+
+/** The composer's usage controls: the context ring and when the latest turn ended. */
+export function useNativeChatComposerUsage(
+  structuredTransport: NativeChatStructuredComposerTransport | undefined
+): { contextUsage: NativeChatContextUsageSummary | null; lastTurnEndedAt: number | null } {
+  const contextUsage = useNativeChatContextUsageSummary(structuredTransport)
+  return { contextUsage, lastTurnEndedAt: structuredTransport?.lastTurnEndedAt ?? null }
+}

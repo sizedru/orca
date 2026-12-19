@@ -13,6 +13,7 @@ import { structuredSessionForegroundCommands } from '../../../../../../shared/ag
 import { useStructuredAgentTurnTiming } from '../../conversation/turns/use-structured-agent-turn-timing'
 import { agentSessionCurrentContextRows } from '../../../../../../shared/agent-session/conversation-context/agent-session-context-clear'
 import { rowsBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
+import { structuredLatestTurnEndedAt } from '../../composer/controls/use-native-chat-cache-countdown'
 import { awaitingCurrentRequestsAuthority } from '../../../../../../shared/agent-session/requests/agent-session-current-requests'
 
 const NO_JOURNAL_ITEMS: StructuredAgentSessionState['items'] = []
@@ -93,6 +94,7 @@ export function useStructuredAgentSessionTransportState(
     currentRequests: enabled ? state.currentRequests : undefined,
     awaitingPromptAuthority: enabled && awaitingCurrentRequestsAuthority(state),
     latestTurn,
+    lastTurnEndedAt: structuredLatestTurnEndedAt(latestTurn, enabled ? state.hostClock : null),
     actionablePromptIds,
     hostWork,
     subagentRoster,
