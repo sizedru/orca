@@ -19,6 +19,15 @@ function modelTotals(value: unknown): Map<string, NormalizedTurnTokens> {
   return totals
 }
 
+function sameTokens(left: NormalizedTurnTokens, right: NormalizedTurnTokens): boolean {
+  return (
+    left.freshInput === right.freshInput &&
+    left.output === right.output &&
+    left.cacheRead === right.cacheRead &&
+    left.cacheWrite === right.cacheWrite
+  )
+}
+
 function shrank(current: NormalizedTurnTokens, previous: NormalizedTurnTokens): boolean {
   return (
     current.freshInput < previous.freshInput ||
@@ -43,6 +52,22 @@ export class ClaudeResultCost {
     private readonly model: () => string | undefined
   ) {
     this.costs.bindJournal(sink)
+    this.initialCost = sink.initialSessionCost
+  }
+
+  private readonly initialCost: StructuredAgentSessionEventSink['initialSessionCost']
+
+  /** A chat with no saved cost whose process totals are just this turn's usage has no earlier spend. */
+  private isFreshFirstTurn(
+    result: Record<string, unknown>,
+    models: Map<string, NormalizedTurnTokens>
+  ): boolean {
+    if (this.initialCost?.() !== null) {
+      return false
+    }
+    const turn = normalizeTurnTokenUsage(result.usage)
+    const totals = [...models.values()]
+    return turn !== null && totals.length === 1 && sameTokens(totals[0]!, turn)
   }
 
   record(
@@ -52,9 +77,18 @@ export class ClaudeResultCost {
   ): AgentSessionContextUsage | undefined {
     const model = this.model() ?? null
     const amount = result.total_cost_usd
+    const models = modelTotals(result.modelUsage)
     let reported: AgentSessionContextUsage | undefined
     if (typeof amount === 'number' && Number.isFinite(amount) && amount >= 0) {
-      if (this.lastTotal === null) {
+      if (this.lastTotal === null && turnKey && this.isFreshFirstTurn(result, models)) {
+        reported =
+          this.costs.recordCumulativeReported({
+            turnKey,
+            amount,
+            currency: 'USD',
+            capturedAt: at
+          }) ?? reported
+      } else if (this.lastTotal === null) {
         this.costs.adoptProcessTotal(amount)
         const cost = this.costs.currentSessionCost(at)
         reported = cost ? { cost } : undefined
@@ -75,7 +109,6 @@ export class ClaudeResultCost {
       this.lastTotal = amount
     }
 
-    const models = modelTotals(result.modelUsage)
     const previous = this.previousModels
     const slices: PricedTokenSlice[] = []
     if (previous && models.size > 0) {

@@ -102,7 +102,7 @@ function formatCurrencyAmount(rawAmount: number, currency: string, locale?: stri
   }
 }
 
-/** `$1.23`, `$0.0327 (OR)`, or `$0.566 (+$0.134 (OR))` for mixed reported + estimated sessions.
+/** `$1.23`, `$0.0327 (OR)`, or `≈$0.7` (reported + estimated summed) for mixed sessions.
  * Keeps the currency's own minor digits (KWD shows 3), widened to 4 for amounts under 1. */
 export function formatSessionCost(cost: AgentSessionCost, locale?: string): string {
   const estimated =
@@ -115,10 +115,8 @@ export function formatSessionCost(cost: AgentSessionCost, locale?: string): stri
     return `${formatCurrencyAmount(cost.amount, cost.currency, locale)} (OR)`
   }
   if (estimated > 0) {
-    const estText = `${formatCurrencyAmount(estimated, 'USD', locale)} (OR)`
-    return cost.amount > 0
-      ? `${formatCurrencyAmount(cost.amount, cost.currency, locale)} (+${estText})`
-      : estText
+    const text = formatCurrencyAmount(cost.amount + estimated, cost.currency, locale)
+    return cost.amount > 0 ? `≈${text}` : `${text} (OR)`
   }
   return formatCurrencyAmount(cost.amount, cost.currency, locale)
 }

@@ -69,3 +69,22 @@ it('counts everything after /clear restarts the running totals', () => {
     capturedAt: 3
   })
 })
+
+it('prices a new chat’s first turn exactly when the process totals are only that turn', () => {
+  const model = 'claude-sonnet-5-5'
+  const resultCost = new ClaudeResultCost({ initialSessionCost: () => null }, () => model)
+
+  expect(
+    resultCost.record(
+      {
+        total_cost_usd: 0.17,
+        usage: { input_tokens: 3, output_tokens: 800, cache_creation_input_tokens: 40_000 },
+        modelUsage: {
+          [model]: { inputTokens: 3, outputTokens: 800, cacheCreationInputTokens: 40_000 }
+        }
+      },
+      'first',
+      1
+    )?.cost
+  ).toEqual({ amount: 0.17, currency: 'USD', source: 'reported', capturedAt: 1 })
+})
