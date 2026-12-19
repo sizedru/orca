@@ -34369,6 +34369,11 @@
       "refresh": "The previous Refresh could not be completed. Try Refresh again.",
       "read": "Usage could not be loaded. Try Refresh again.",
       "retry": "Refresh"
+    },
+    "unstartedSession": {
+      "session": "New 5h window not started yet",
+      "weeklyReadAgo": "Weekly: last known reading, {{time}}",
+      "weekly": "Weekly: last known reading"
     }
   },
   "installedBundleReplaced": {

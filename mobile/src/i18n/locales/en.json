@@ -9610,5 +9610,12 @@
     "endpointLabel": {
       "unknown": "Unknown endpoint"
     }
+  },
+  "usage": {
+    "unstartedSession": {
+      "session": "New 5h window not started yet",
+      "weeklyReadAgo": "Weekly: last known reading, {{time}}",
+      "weekly": "Weekly: last known reading"
+    }
   }
 }

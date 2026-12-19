@@ -49,11 +49,15 @@ function getHeadlineSections(
     !isNamedBucket &&
     !isScopedUsageWindow(p, headline.window) &&
     [p.session, p.weekly, p.monthly].includes(headline.window)
+  // A bare percent reads as the 5h one, so a weekly stand-in for an unopened 5h window is named.
+  const timeWindowLabel = p.usageMetadata?.unstartedSession
+    ? formatWindowLabel(headline.window.windowMinutes)
+    : ''
   return [
     {
       key: 'headline',
       ...headline,
-      label: isTimeWindow ? '' : headline.label,
+      label: isTimeWindow ? timeWindowLabel : headline.label,
       labelFirst: isNamedBucket
     }
   ]

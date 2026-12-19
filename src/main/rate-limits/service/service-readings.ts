@@ -7,6 +7,10 @@ import {
   LOCAL_USAGE_READINGS_HOST_ID,
   type UsageReadingsSnapshot
 } from '../../../shared/agent-usage/rate-limits/usage-readings-types'
+import {
+  getLastKnownUsageWindow,
+  type LastKnownUsageWindow
+} from '../readings/last-known-usage-window'
 import type { UsageReadingsStore } from '../readings/usage-readings-store'
 import type { InternalRateLimitState } from './service-types'
 import { RateLimitServiceState } from './service-state'
@@ -22,6 +26,14 @@ export abstract class RateLimitServiceReadings extends RateLimitServiceState {
     return this.readingsStore
       ? this.readingsStore.getSnapshot(hostId)
       : Promise.resolve(createEmptyUsageReadingsSnapshot())
+  }
+
+  protected async readLastKnownWindow(
+    provider: ProviderRateLimits['provider'],
+    windowKey: string
+  ): Promise<LastKnownUsageWindow | null> {
+    const snapshot = await this.getUsageReadings(LOCAL_USAGE_READINGS_HOST_ID)
+    return getLastKnownUsageWindow(snapshot, provider, windowKey)
   }
 
   deleteAccountReadings(

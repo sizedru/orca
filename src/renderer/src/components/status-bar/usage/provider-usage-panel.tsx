@@ -37,6 +37,7 @@ import { recomputeOn } from '@/lib/recompute-on'
 import { ProviderExtraUsageSection } from './provider-extra-usage-section'
 import { PrepaidBalanceDetails } from './PrepaidBalanceDetails'
 import { ProviderUsageErrorMessage } from './provider-usage-error-message'
+import { getUnstartedSessionLines } from '../../../../../shared/agent-usage/status-copy/unstarted-session-copy'
 import { formatCompactResetDuration, formatWindowLabel } from './rate-limit-window-localized-label'
 import { formatPoolCardLabel } from './usage-pool-label'
 import { formatResetsInCaption } from './usage-reset-caption'
@@ -309,6 +310,10 @@ export function ProviderPanel({
         time: recomputeOn([now], () => formatTimeAgo(updatedAt, t))
       })
     : t('auto.components.status.bar.tooltip.notYetUpdated', 'Not yet updated')
+  const weeklyReadAt = p.usageMetadata?.unstartedSession?.weeklyReadAt
+  const unstartedSessionLines = recomputeOn([now], () =>
+    getUnstartedSessionLines(p, t, weeklyReadAt ? formatTimeAgo(weeklyReadAt, t) : null)
+  )
   const rawResetCount = showResetCredits ? (p.rateLimitResetCredits?.availableCount ?? 0) : 0
   const resetCreditCount = rawResetCount > 0 ? rawResetCount : null
   const resetCreditUnsupported: ResetCreditUnsupportedRuntime | undefined =
@@ -358,6 +363,14 @@ export function ProviderPanel({
       ) : null}
 
       {embedded ? null : <div className={`border-t ${dividerClass}`} />}
+
+      {unstartedSessionLines.length > 0 ? (
+        <div className={mutedClass} data-usage-unstarted-session>
+          {unstartedSessionLines.map((line) => (
+            <div key={line}>{line}</div>
+          ))}
+        </div>
+      ) : null}
 
       {windowSections.map((s) => (
         <ProviderRateLimitWindowSection

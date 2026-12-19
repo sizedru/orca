@@ -26,7 +26,8 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
       previous: museBeforeFetch,
       hasDisabledMuseOverride: this.providerUsageGate.hasDisabledMuseOverride(),
       withFetchingStatus: (prev) => this.withFetchingStatus(prev, 'muse'),
-      onBeforeFetch: (muse) => this.updateState({ ...this.state, muse })
+      onBeforeFetch: (muse) => this.updateState({ ...this.state, muse }),
+      readStoredWeekly: () => this.readLastKnownWindow('muse', 'weekly')
     })
     const deepseekBeforeFetch = this.state.deepseek
     const deepseekProviderSignal = this.providerUsageAbortSignal('deepseek')

@@ -42,6 +42,23 @@ function parseWindow(value: unknown, windowMinutes: number): RateLimitWindow | n
   }
 }
 
+// Muse sends no usage at all between a lapsed 5h window and the next use, weekly included.
+function unstartedSessionLimits(now: number): ProviderRateLimits {
+  return {
+    provider: 'muse',
+    session: null,
+    weekly: null,
+    updatedAt: now,
+    error: null,
+    status: 'ok',
+    usageMetadata: {
+      source: 'cli',
+      attemptedSources: ['cli'],
+      unstartedSession: { weeklyReadAt: null }
+    }
+  }
+}
+
 function describeMissingAllowance(reason: unknown): {
   failureKind: UsageRateLimitFailureKind
   message: string
@@ -78,6 +95,9 @@ export function parseMuseUsageStdout(stdout: string, now: number): MuseUsageRead
   }
   const allowance = payload.allowance
   if (allowance === null) {
+    if (payload.reason === 'server_sent_no_usage') {
+      return { kind: 'ok', limits: unstartedSessionLimits(now) }
+    }
     return { kind: 'no-allowance', ...describeMissingAllowance(payload.reason) }
   }
   if (!isRecord(allowance)) {

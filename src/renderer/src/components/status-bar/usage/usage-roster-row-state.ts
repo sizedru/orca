@@ -10,6 +10,7 @@ import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status
 import { formatApiSpend } from '../../../../../shared/agent-usage/display/api-spend-format'
 import { formatContextTokenCount } from '../../../../../shared/native-chat/native-chat-context-usage-summary'
 import { formatApiSpendText } from './usage-chip-title'
+import { formatUnstartedSessionNote } from './unstarted-session-note'
 
 export type UsageRosterRowState = {
   kind: 'usage' | 'loading' | 'sign-in' | 'unavailable' | 'error' | 'empty'
@@ -70,8 +71,12 @@ export function getUsageRosterRowState(
   t: Translate = translate,
   mode?: StatusBarUsageMode
 ): UsageRosterRowState {
+  const unstartedSession = formatUnstartedSessionNote(provider, t, ' · ')
   if (hasUsage) {
-    return { kind: 'usage', statusLabel: null }
+    return { kind: 'usage', statusLabel: null, detail: unstartedSession }
+  }
+  if (unstartedSession && provider.status === 'ok') {
+    return { kind: 'empty', statusLabel: unstartedSession }
   }
   const placeholder = provider.usageMetadata?.ownerNotSetUp
   if (placeholder) {

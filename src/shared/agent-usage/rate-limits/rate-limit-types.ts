@@ -122,6 +122,8 @@ export type UsageRateLimitMetadata = {
   signedOutAt?: number
   /** Claude/Codex/Muse: this login bills an API key or custom endpoint, so it has no plan windows. */
   apiKeyBilling?: true
+  /** Muse: no 5h window is open until its next use; weeklyReadAt (Unix ms) dates the kept weekly reading. */
+  unstartedSession?: { weeklyReadAt: number | null }
 }
 
 /** Today's local usage for an API-key-billed reading; costUsd is null when nothing was priced. */

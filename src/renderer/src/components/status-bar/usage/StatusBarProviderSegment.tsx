@@ -33,8 +33,10 @@ import {
   getTightestUsageSection,
   getUsageHeadlineSection
 } from './usage-headline-sections'
+import { formatWindowLabel } from '../../../../../shared/agent-usage/rate-limits/rate-limit-window-label'
 import { formatBareUsagePercentage } from './usage-percentage-label'
 import { formatUsageChipTitle } from './usage-chip-title'
+import { formatUnstartedSessionNote } from './unstarted-session-note'
 import { ApiSpendChip } from './ApiSpendChip'
 import { formatBalanceOnlyLabel, formatCompactExtraUsage } from './format-compact-extra-usage'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
@@ -51,6 +53,7 @@ import {
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import { useNow } from '@/lib/window-activity/use-now'
 
+const SESSION_WINDOW_MINUTES = 300
 const CALM_STALE_USAGE_MAX_AGE_MS = 30 * 60_000
 
 function MiniBar({
@@ -376,14 +379,29 @@ export function ProviderSegment({
   // Why the form, not barMode: a narrow Detailed chip is a bare percent too, so it needs the name.
   const compactTitle =
     mode === 'compact' && (tightest || balanceLabel) && !measuring
-      ? [formatUsageChipTitle(p, sections[0], display, t), hostLabel].filter(Boolean).join('\n')
+      ? formatUsageChipTitle(p, sections[0], display, t)
       : undefined
+  const unstartedSession = measuring ? null : formatUnstartedSessionNote(p, t, '\n')
+  const title =
+    compactTitle || unstartedSession
+      ? [compactTitle, unstartedSession, hostLabel].filter(Boolean).join('\n')
+      : undefined
+  // Why: without a window the chip would be a bare icon; "--" matches the other no-reading states.
+  const missingSession =
+    Boolean(p.usageMetadata?.unstartedSession) &&
+    !template &&
+    (sections.length === 0 || (mode === 'verbose' && !compact))
 
   return (
-    <span className={chipClass} title={compactTitle}>
+    <span className={chipClass} title={title}>
       <ProviderIcon provider={provider} size={12} />
       {!template && mode === 'verbose' && tightest && !compact ? (
         <MiniBar usedPct={clampUsedPercent(tightest.window.usedPercent)} display={display} />
+      ) : null}
+      {missingSession ? (
+        <span className="text-muted-foreground">
+          {sections.length > 0 ? `-- ${formatWindowLabel(SESSION_WINDOW_MINUTES)} ·` : '--'}
+        </span>
       ) : null}
       {template ? (
         <CustomUsageText template={template} limits={p} display={display} now={activeNow} />

@@ -363,7 +363,9 @@ function UsageCard(props: {
           <ProviderBalanceRows balance={card.limits.prepaidBalance} />
         ) : null}
         {/* As on Accounts: a System default with no reading shows no error, only its hint. */}
-        {card.limits?.error && (card.metered || !card.managedProvider) ? (
+        {card.limits &&
+        (card.limits.usageMetadata?.unstartedSession ||
+          (card.limits.error && (card.metered || !card.managedProvider))) ? (
           <View style={styles.statusNote}>
             <UsageStatusNote limits={card.limits} />
           </View>
