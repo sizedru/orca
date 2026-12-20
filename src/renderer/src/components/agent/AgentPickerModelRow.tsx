@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import { CommandItem } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
 import { ModelPriceTag } from './model-prices/ModelPriceTag'
+import { ModelRowTooltip } from './ModelRowTooltip'
 import type { ModelPrice } from '../../../../shared/usage-model-price'
 
 /**
@@ -42,19 +43,20 @@ export function AgentPickerModelRow({
       // Keep focus in search; a pick that leaves the picker open keeps typing and Shift+Tab working.
       onMouseDown={(event) => event.preventDefault()}
     >
-      <span
-        className="flex min-w-0 flex-1 items-baseline gap-2"
-        title={detail ? `${label} ${detail}` : undefined}
-      >
-        <span className="min-w-0 truncate">{label}</span>
-        {/* The name gives way first, so long shared names keep their providers apart. */}
-        {detail ? (
-          <span className="min-w-0 shrink-[0.2] truncate text-xs text-muted-foreground">
-            {detail}
+      <ModelRowTooltip name={detail ? `${label} · ${detail}` : label} price={price}>
+        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+          <span className="flex min-w-0 flex-1 items-baseline gap-2">
+            <span className="min-w-0 truncate">{label}</span>
+            {/* The name gives way first, so long shared names keep their providers apart. */}
+            {detail ? (
+              <span className="min-w-0 shrink-[0.2] truncate text-xs text-muted-foreground">
+                {detail}
+              </span>
+            ) : null}
           </span>
-        ) : null}
-      </span>
-      <ModelPriceTag price={price} />
+          <ModelPriceTag price={price} />
+        </span>
+      </ModelRowTooltip>
       {legacy ? (
         <span
           data-legacy-tag=""

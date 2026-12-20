@@ -9,6 +9,7 @@ import { entrySetupLabel } from './launch-menu/agent-menu-row-presentation'
 import { HighlightedText } from '@/components/worktree-jump/rows/worktree-jump-palette-row-content'
 import { useModelRowPrices } from './model-prices/use-model-row-prices'
 import { ModelPriceTag } from './model-prices/ModelPriceTag'
+import { ModelRowTooltip } from './ModelRowTooltip'
 import {
   agentPickerSearchPattern,
   filterAgentPickerEntries,
@@ -174,13 +175,22 @@ export function AgentPickerSearchResults({
             onSelect={() => onPick(setup)}
           >
             <AgentVariantIcon agent={setup.entry.agent} size={14} className="size-3.5 shrink-0" />
-            <span className="min-w-0 flex-1 truncate">
-              {highlight([setup.model.label, effort?.label].filter(Boolean).join(' · '))}
-              {details.has(setup) ? (
-                <span className="ml-2 text-xs text-muted-foreground">{details.get(setup)}</span>
-              ) : null}
-            </span>
-            <ModelPriceTag price={priced.priceOf(setup)} />
+            <ModelRowTooltip
+              name={[setup.model.label, effort?.label, details.get(setup)]
+                .filter(Boolean)
+                .join(' · ')}
+              price={priced.priceOf(setup)}
+            >
+              <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate">
+                  {highlight([setup.model.label, effort?.label].filter(Boolean).join(' · '))}
+                  {details.has(setup) ? (
+                    <span className="ml-2 text-xs text-muted-foreground">{details.get(setup)}</span>
+                  ) : null}
+                </span>
+                <ModelPriceTag price={priced.priceOf(setup)} />
+              </span>
+            </ModelRowTooltip>
             {showLegacyTag && setup.model.isLegacy ? (
               <span
                 data-legacy-tag=""
