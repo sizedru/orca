@@ -6,11 +6,29 @@ import { connectMuseAcpAgent } from './muse-acp-connection'
 import { deliverMuseBotInstructions } from './muse-bot-instructions'
 import { isMuseContributorModel, museCatalogModels } from './muse-contributor-models'
 
+function museSandboxNetworkArgs(args: readonly string[]): string[] {
+  let mode: string | undefined
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
+    const value =
+      arg === '--sandbox-network'
+        ? args[++i]
+        : arg?.startsWith('--sandbox-network=')
+          ? arg.slice('--sandbox-network='.length)
+          : undefined
+    if (value === 'enabled' || value === 'restricted' || value === 'proxy-only') {
+      mode = value
+    }
+  }
+  return mode ? ['--sandbox-network', mode] : []
+}
+
 export const MUSE_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'muse',
   command: 'muse',
   connect: connectMuseAcpAgent,
   args: ({ model }) => ['acp', ...(model ? ['--model', model] : [])],
+  userLaunchArgs: museSandboxNetworkArgs,
   // The session's model option refuses contributor variants; a loaded session keeps its own.
   launchesWithModel: isMuseContributorModel,
   env: {},

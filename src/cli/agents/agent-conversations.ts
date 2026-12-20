@@ -4,7 +4,12 @@ import { getOptionalPositiveIntegerValueFlag } from '../orchestration/numeric-fl
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
-import type { RuntimeClient } from '../runtime/client'
+import { RuntimeClient } from '../runtime/client'
+import { resolveEnvironment } from '../runtime/pairing/environments'
+import { toRuntimeExecutionHostId } from '../../shared/execution-host/execution-host'
+import { chatPaneKey } from '../../shared/agent-session/view/chat-pane-address'
+import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
+import type { RuntimeTerminalReveal } from '../../shared/workspace-layout/terminal-surfaces/terminal-pane-reveal'
 import { getOptionalWorktreeSelector } from '../workspace-selection/workspace-selector'
 import { normalizeAgentReference } from '../tab-reference/copied-tab-reference'
 import {
@@ -30,6 +35,45 @@ import {
 } from '../../shared/agent-session/failures/structured-agent-session-read-refusal'
 
 export const AGENT_CONVERSATION_HANDLERS: Record<string, CommandHandler> = {
+  'agent open': async ({ flags, client, json }) => {
+    const result = await callAgentMethod<AgentShowResult>(client, 'agent.show', {
+      id: normalizeAgentReference(getRequiredStringFlag(flags, 'id'))
+    })
+    const { kind, places, orcaSessionId } = result.result
+    if (kind !== 'chat' || places.length !== 1) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        'Expected one open chat; check orca agent show.'
+      )
+    }
+    const pane = parsePaneKey(chatPaneKey(orcaSessionId))
+    if (!pane) {
+      throw new RuntimeClientError('invalid_argument', 'Invalid chat identity.')
+    }
+    if (client.isRemote && !client.environmentSelector) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        'Use a saved --environment to open a remote chat.'
+      )
+    }
+    const environment =
+      client.isRemote && client.environmentSelector && client.environmentSelector !== 'local'
+        ? await resolveEnvironment(client.userDataPath, client.environmentSelector)
+        : null
+    const desktop = client.isRemote
+      ? new RuntimeClient(client.userDataPath, undefined, null, null)
+      : client
+    const reply = await desktop.call<{ reveal: RuntimeTerminalReveal }>('terminal.reveal', {
+      worktreeId: places[0].worktreeId,
+      tabId: pane.tabId,
+      leafId: pane.leafId,
+      ...(environment ? { executionHostId: toRuntimeExecutionHostId(environment.id) } : {})
+    })
+    if (!reply.result.reveal.navigated) {
+      throw new RuntimeClientError('runtime_unavailable', 'Chat is not available in this window.')
+    }
+    printResult(reply, json, () => 'Chat opened.')
+  },
   'agent list': async ({ flags, client, cwd, json }) => {
     const state = getOptionalStringFlag(flags, 'state')
     if (state !== undefined && !AGENT_STATUS_STATES.some((known) => known === state)) {

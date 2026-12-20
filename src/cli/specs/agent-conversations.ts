@@ -3,6 +3,15 @@ import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-
 
 export const AGENT_CONVERSATION_COMMAND_SPECS: CommandSpec[] = [
   {
+    path: ['agent', 'open'],
+    summary: 'Open an existing chat in the local Orca window',
+    usage: 'orca agent open <id> [--environment <host>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'id'],
+    positionalArgs: ['id'],
+    notes: ['Opens an existing chat without starting or resuming an agent.'],
+    examples: ['orca agent open orca_session_id:3540ecf3-47c3-4876-b825-81bf5d6b3595']
+  },
+  {
     path: ['agent', 'list'],
     summary: 'List agents, chats and terminals, with their Orca session IDs',
     usage: 'orca agent list [--worktree <selector>] [--state <state>] [--json]',

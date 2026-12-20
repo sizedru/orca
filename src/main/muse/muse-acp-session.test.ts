@@ -44,6 +44,17 @@ function museSession() {
 }
 
 describe('Muse ACP session', () => {
+  it('forwards only valid sandbox network options', () => {
+    const spec = acpLaunchSpecFor('muse')!
+    expect(
+      spec.userLaunchArgs?.(['--disable-sandbox', '--sandbox-network', 'enabled'], {})
+    ).toEqual(['--sandbox-network', 'enabled'])
+    expect(spec.userLaunchArgs?.(['--sandbox-network=proxy-only'], {})).toEqual([
+      '--sandbox-network',
+      'proxy-only'
+    ])
+    expect(spec.userLaunchArgs?.(['--sandbox-network', '--disable-sandbox'], {})).toEqual([])
+  })
   it('lists the contributor model for a fresh launch without passing ordinary models on the command line', async () => {
     const { agent, runtime, spec } = museSession()
     agent.on('session/new', (frame) => agent.reply(frame, { sessionId, configOptions: [model] }))
