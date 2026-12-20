@@ -91,6 +91,7 @@ import { nativeChatApi } from './api/native-chat/native-chat-bridge'
 import { runtimeApi } from './api/runtime/runtime-bridge'
 import { runtimeEnvironmentsApi } from './api/runtime/runtime-environments-bridge'
 import { rateLimitsApi } from './api/agent-usage/rate-limits-bridge'
+import { modelPricesApi } from './api/agent-usage/model-prices-bridge'
 import { opencodeGoCredentialsApi } from './api/agent-accounts/opencode-go-credentials-bridge'
 import { minimaxCredentialsApi } from './api/agent-accounts/minimax-credentials-bridge'
 import { zcodePlanCredentialsApi } from './api/agent-accounts/zcode-plan-credentials-bridge'
@@ -212,6 +213,7 @@ const api = {
   runtime: runtimeApi,
   runtimeEnvironments: runtimeEnvironmentsApi,
   rateLimits: rateLimitsApi,
+  modelPrices: modelPricesApi,
   opencodeGoCredentials: opencodeGoCredentialsApi,
   minimaxCredentials: minimaxCredentialsApi,
   zcodePlanCredentials: zcodePlanCredentialsApi,

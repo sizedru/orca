@@ -25,6 +25,8 @@ import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
 import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highlight'
+import { useModelRowPrices } from '../../../../agent/model-prices/use-model-row-prices'
+import { ModelPriceSortToggle } from '../../../../agent/model-prices/ModelPriceSortToggle'
 import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
 
 type NativeChatModelComboboxProps = {
@@ -92,6 +94,10 @@ export function NativeChatModelCombobox({
     [...sections.rows, ...(sections.legacy?.rows ?? [])],
     (choice) => nativeChatSessionChoiceLabel(choice, say)
   )
+  const priced = useModelRowPrices(sections.rows, sections.legacy?.rows ?? [], (choice) => ({
+    id: choice.value,
+    label: nativeChatSessionChoiceLabel(choice, say)
+  }))
   const renderChoice = (choice: SessionOptionSelectChoice) => {
     const label = nativeChatSessionChoiceLabel(choice, say)
     const current = choice.value === currentValue
@@ -101,6 +107,7 @@ export function NativeChatModelCombobox({
         value={choice.value}
         label={label}
         detail={duplicateDetails.get(choice.value)}
+        price={priced.priceOf(choice)}
         legacy={Boolean(searching && choice.legacy)}
         current={current}
         disabled={readOnly}
@@ -137,6 +144,7 @@ export function NativeChatModelCombobox({
           placeholder={searchLabel}
           value={query}
           onValueChange={setQuery}
+          trailing={<ModelPriceSortToggle />}
         />
         {readOnly && readOnlyReason ? (
           <div className="px-3 py-1.5 text-xs text-muted-foreground">{readOnlyReason}</div>
@@ -168,8 +176,8 @@ export function NativeChatModelCombobox({
                       />
                     ))
                   : []),
-                ...sections.rows.map(renderChoice),
-                ...(sections.legacy?.rows ?? []).map(renderChoice),
+                ...priced.rows.map(renderChoice),
+                ...priced.legacyRows.map(renderChoice),
                 <AgentPickerLegacyModelsToggle
                   key="legacy-toggle"
                   total={sections.legacy?.count ?? 0}

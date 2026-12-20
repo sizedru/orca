@@ -1,6 +1,8 @@
 import { Check } from 'lucide-react'
 import { CommandItem } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
+import { ModelPriceTag } from './model-prices/ModelPriceTag'
+import type { ModelPrice } from '../../../../shared/usage-model-price'
 
 /**
  * One model row in the agent picker, for every agent: the live chat's own list and every other
@@ -10,6 +12,7 @@ export function AgentPickerModelRow({
   value,
   label,
   detail,
+  price,
   legacy,
   current,
   disabled,
@@ -19,6 +22,7 @@ export function AgentPickerModelRow({
   label: string
   /** Tells apart rows that share a name (one model from two providers). */
   detail?: string
+  price?: ModelPrice | null
   /** Marks a searched legacy model row with the shared Legacy tag. */
   legacy?: boolean
   current: boolean
@@ -50,6 +54,7 @@ export function AgentPickerModelRow({
           </span>
         ) : null}
       </span>
+      <ModelPriceTag price={price} />
       {legacy ? (
         <span
           data-legacy-tag=""

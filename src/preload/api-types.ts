@@ -10,6 +10,7 @@ import type {
   MinimaxCredentialsApi,
   ZcodePlanCredentialsApi
 } from './api/agent-accounts/agent-account-api'
+import type { modelPricesApi } from './api/agent-usage/model-prices-bridge'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
 import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-status-api'
@@ -193,6 +194,8 @@ export type PreloadApi = {
   runtime: RuntimeApi['runtime']
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']
   rateLimits: RateLimitsApi
+  /** Absent in the web client. */
+  modelPrices?: typeof modelPricesApi
   opencodeGoCredentials: {
     getStatus: () => Promise<{ apiKeyConfigured: boolean }>
     saveApiKey: (key: string) => Promise<{ apiKeyConfigured: boolean }>

@@ -35311,7 +35311,9 @@
     "fewerModels": "Меньше моделей",
     "openIn": "Открыть в",
     "surfaceChat": "Чат",
-    "surfaceTerminal": "Терминал"
+    "surfaceTerminal": "Терминал",
+    "sortByPrice": "По цене",
+    "priceHint": "OpenRouter, $ за 1 млн токенов: вход / выход"
   },
   "checks": {
     "gitlabAllowedFailure": "Допускается сбой",

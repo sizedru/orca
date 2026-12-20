@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { CommandInput } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentPickerRefreshModelsButton } from './AgentPickerRefreshModelsButton'
+import { ModelPriceSortToggle } from './model-prices/ModelPriceSortToggle'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 
 export function AgentLaunchSetupSearchInput({
@@ -60,25 +61,28 @@ export function AgentLaunchSetupSearchInput({
       aria-label={ariaLabel}
       placeholder={placeholder}
       trailing={
-        isSwitcher && value ? (
-          <button
-            type="button"
-            aria-label={t('agentPicker.clearSearch', 'Clear search')}
-            tabIndex={-1}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              onValueChange('')
-              e.currentTarget.parentElement
-                ?.querySelector<HTMLInputElement>('[cmdk-input]')
-                ?.focus({ preventScroll: true })
-            }}
-            className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-[6px] text-muted-foreground hover:bg-foreground/6 hover:text-foreground dark:hover:bg-accent/50"
-          >
-            <X className="size-3" />
-          </button>
-        ) : isSwitcher || !searching ? (
-          <AgentPickerRefreshModelsButton entry={entry} disabled={disabled} />
-        ) : null
+        <>
+          <ModelPriceSortToggle />
+          {isSwitcher && value ? (
+            <button
+              type="button"
+              aria-label={t('agentPicker.clearSearch', 'Clear search')}
+              tabIndex={-1}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                onValueChange('')
+                e.currentTarget.parentElement
+                  ?.querySelector<HTMLInputElement>('[cmdk-input]')
+                  ?.focus({ preventScroll: true })
+              }}
+              className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-[6px] text-muted-foreground hover:bg-foreground/6 hover:text-foreground dark:hover:bg-accent/50"
+            >
+              <X className="size-3" />
+            </button>
+          ) : isSwitcher || !searching ? (
+            <AgentPickerRefreshModelsButton entry={entry} disabled={disabled} />
+          ) : null}
+        </>
       }
     />
   )

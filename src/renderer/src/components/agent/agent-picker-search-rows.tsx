@@ -7,6 +7,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { AgentDefaultContextMenu } from './agent-combobox-items'
 import { entrySetupLabel } from './launch-menu/agent-menu-row-presentation'
 import { HighlightedText } from '@/components/worktree-jump/rows/worktree-jump-palette-row-content'
+import { useModelRowPrices } from './model-prices/use-model-row-prices'
+import { ModelPriceTag } from './model-prices/ModelPriceTag'
 import {
   agentPickerSearchPattern,
   filterAgentPickerEntries,
@@ -132,6 +134,7 @@ export function AgentPickerSearchResults({
     <HighlightedText text={text} matchRanges={matchRanges(text, pattern)} />
   )
   const details = duplicateResultDetails(results)
+  const priced = useModelRowPrices(results, [], (setup) => setup.model)
   return (
     <>
       {agents.map((candidate) => (
@@ -151,7 +154,7 @@ export function AgentPickerSearchResults({
           ) : null}
         </CommandItem>
       ))}
-      {results.map((setup) => {
+      {priced.rows.map((setup) => {
         const checked =
           setup.entry.agent === current?.agent &&
           setup.model.id === current.model &&
@@ -177,6 +180,7 @@ export function AgentPickerSearchResults({
                 <span className="ml-2 text-xs text-muted-foreground">{details.get(setup)}</span>
               ) : null}
             </span>
+            <ModelPriceTag price={priced.priceOf(setup)} />
             {showLegacyTag && setup.model.isLegacy ? (
               <span
                 data-legacy-tag=""

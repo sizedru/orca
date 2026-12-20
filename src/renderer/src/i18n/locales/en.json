@@ -29837,7 +29837,9 @@
     "openAsTerminal": "Open as terminal",
     "openIn": "Open in",
     "surfaceChat": "Chat",
-    "surfaceTerminal": "Terminal"
+    "surfaceTerminal": "Terminal",
+    "sortByPrice": "By price",
+    "priceHint": "OpenRouter, USD per 1M tokens: input / output"
   },
   "automations": {
     "externalManagers": {
