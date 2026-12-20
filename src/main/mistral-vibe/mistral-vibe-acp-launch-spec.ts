@@ -40,6 +40,8 @@ export const MISTRAL_VIBE_LAUNCH_SPEC: AcpLaunchSpec = {
     listsInChatFolder: true,
     listingNamesConfiguredModel: true,
     read: async (_initialized, connection, cwd) => {
+      // Vibe reads a browser sign-in off its loop; until then config/read omits the account's models.
+      await connection.requestSessionFreeExtension('setup/status', {}).catch(() => undefined)
       const response = vibeObject(
         await connection.requestSessionFreeExtension('config/read', { cwd })
       )
