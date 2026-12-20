@@ -19,7 +19,13 @@ const COLUMNS = [
   'cache_write_tokens',
   'cost_amount',
   'currency',
-  'cost_source'
+  'cost_source',
+  'price_amount',
+  'price_input',
+  'price_output',
+  'price_cache_read',
+  'price_cache_write',
+  'price_model'
 ] as const
 
 function toRecord(
@@ -43,7 +49,13 @@ function toRecord(
     cache_write_tokens: row.cacheWriteTokens,
     cost_amount: row.costAmount,
     currency: row.currency,
-    cost_source: row.costSource
+    cost_source: row.costSource,
+    price_amount: row.priceAmount,
+    price_input: row.priceInput,
+    price_output: row.priceOutput,
+    price_cache_read: row.priceCacheRead,
+    price_cache_write: row.priceCacheWrite,
+    price_model: row.priceModel
   }
 }
 
@@ -78,6 +90,12 @@ export class UsageExportSink {
         cost_amount = EXCLUDED.cost_amount,
         currency = EXCLUDED.currency,
         cost_source = EXCLUDED.cost_source,
+        price_amount = EXCLUDED.price_amount,
+        price_input = EXCLUDED.price_input,
+        price_output = EXCLUDED.price_output,
+        price_cache_read = EXCLUDED.price_cache_read,
+        price_cache_write = EXCLUDED.price_cache_write,
+        price_model = EXCLUDED.price_model,
         exported_at = now()
       WHERE EXCLUDED.revision > agent_turns.revision`
   }

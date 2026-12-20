@@ -1,3 +1,7 @@
+import {
+  computeCatalogTurnCostUsd,
+  type ModelPricingRate
+} from '../usage-pricing/models-dev-catalog'
 import { isUsageRecord } from '../usage-pricing/token-usage-normalizer'
 
 export const USAGE_EXPORT_SETTLE_MS = 45_000
@@ -33,6 +37,34 @@ export type UsageExportRow = {
   costAmount: number | null
   currency: string
   costSource: string
+  /** OpenRouter estimate and the USD-per-million rates behind it, kept beside `costAmount`. */
+  priceAmount: number | null
+  priceInput: number | null
+  priceOutput: number | null
+  priceCacheRead: number | null
+  priceCacheWrite: number | null
+  priceModel: string | null
+}
+
+export type UsageExportRateLookup = (model: string) => ModelPricingRate | null
+
+function priceColumns(
+  rate: ModelPricingRate | null,
+  tokens: { freshInput: number; output: number; cacheRead: number; cacheWrite: number }
+) {
+  const totalTokens = tokens.freshInput + tokens.output + tokens.cacheRead + tokens.cacheWrite
+  // A turn with no token counts must not read as a free one.
+  const priced = totalTokens > 0 ? rate : null
+  return {
+    priceAmount: priced
+      ? computeCatalogTurnCostUsd({ ...tokens, thought: 0, totalTokens }, priced)
+      : null,
+    priceInput: priced?.inputPerMillionUsd ?? null,
+    priceOutput: priced?.outputPerMillionUsd ?? null,
+    priceCacheRead: priced?.cacheReadPerMillionUsd ?? null,
+    priceCacheWrite: priced?.cacheWritePerMillionUsd ?? null,
+    priceModel: priced ? `${priced.provider}/${priced.modelKey}` : null
+  }
 }
 
 function finiteNumber(value: unknown): number | null {
@@ -68,7 +100,8 @@ export function usageExportTurnSettled(source: UsageExportSourceRow, now: number
 
 export function buildUsageExportRow(
   source: UsageExportSourceRow,
-  host: string
+  host: string,
+  lookupRate: UsageExportRateLookup
 ): UsageExportRow | null {
   const body = parseBody(source.payloadJson)
   const usage = isUsageRecord(body?.contextUsage) ? body.contextUsage : null
@@ -83,24 +116,32 @@ export function buildUsageExportRow(
   const elapsedMs =
     startedAt === null || completedAt === null ? null : Math.max(0, completedAt - startedAt)
   const separator = source.workspaceId.indexOf('::')
+  const model = typeof turnCost.model === 'string' ? turnCost.model : ''
+  const counts = {
+    freshInput: tokenCount(tokens.freshInput),
+    output: tokenCount(tokens.output),
+    cacheRead: tokenCount(tokens.cacheRead),
+    cacheWrite: tokenCount(tokens.cacheWrite)
+  }
   return {
     turnId: `${host}:${source.sessionId}:${source.epoch}:${source.itemId}`,
     revision: source.revision,
     host,
     agent: source.agent,
-    model: typeof turnCost.model === 'string' ? turnCost.model : '',
+    model,
     sessionId: source.sessionId,
     workspaceId: source.workspaceId,
     workspacePath: separator === -1 ? '' : source.workspaceId.slice(separator + 2),
     startedAt: toDate(startedAt),
     completedAt: toDate(completedAt),
     durationMs: finiteNumber(body.durationMs) ?? elapsedMs,
-    inputTokens: tokenCount(tokens.freshInput),
-    outputTokens: tokenCount(tokens.output),
-    cacheReadTokens: tokenCount(tokens.cacheRead),
-    cacheWriteTokens: tokenCount(tokens.cacheWrite),
+    inputTokens: counts.freshInput,
+    outputTokens: counts.output,
+    cacheReadTokens: counts.cacheRead,
+    cacheWriteTokens: counts.cacheWrite,
     costAmount: finiteNumber(turnCost.amount),
     currency: typeof turnCost.currency === 'string' ? turnCost.currency : 'USD',
-    costSource: typeof turnCost.source === 'string' ? turnCost.source : ''
+    costSource: typeof turnCost.source === 'string' ? turnCost.source : '',
+    ...priceColumns(lookupRate(model), counts)
   }
 }

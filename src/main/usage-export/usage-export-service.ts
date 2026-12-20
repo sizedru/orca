@@ -1,5 +1,9 @@
 import { hostname } from 'node:os'
 import {
+  resolveOpenRouterPricingRate,
+  whenModelsDevCatalogWarmed
+} from '../usage-pricing/models-dev-catalog-service'
+import {
   readUsageExportCursor,
   writeUsageExportCursor,
   type UsageExportCursor
@@ -63,6 +67,7 @@ async function exportOnce(
     await writeUsageExportCursor(deps.stateDirectory, { version: 1, sessions })
     return
   }
+  await whenModelsDevCatalogWarmed()
   const now = Date.now()
   const next: UsageExportCursor = { version: 1, sessions: { ...cursor.sessions } }
   const rows: UsageExportRow[] = []
@@ -75,7 +80,7 @@ async function exportOnce(
         if (!usageExportTurnSettled(source, now)) {
           break
         }
-        const row = buildUsageExportRow(source, host)
+        const row = buildUsageExportRow(source, host, resolveOpenRouterPricingRate)
         if (row) {
           rows.push(row)
         }

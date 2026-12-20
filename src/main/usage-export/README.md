@@ -4,7 +4,7 @@ Each finished agent turn (tokens by kind, cost, model, agent, workspace, host, t
 
 ## Setup
 
-1. An admin runs `src/main/usage-export/schema.sql` on the target database (table, indexes, and the commented role and grants). Orca never creates or alters the schema.
+1. An admin runs `src/main/usage-export/schema.sql` on the target database (table, indexes, and the commented role and grants). Orca never creates or alters the schema. After an upgrade that adds columns, run it again before updating Orca; until then rows wait and retry.
 2. Set on every machine that runs Orca, including servers:
    - `ORCA_USAGE_EXPORT_URL`: `postgres://orca_usage:...@host:5432/db`
    - `ORCA_USAGE_EXPORT_HOST`: the name stored in `host` (defaults to the OS hostname)
@@ -21,6 +21,8 @@ Each finished agent turn (tokens by kind, cost, model, agent, workspace, host, t
 ## Columns
 
 `turn_id` is `host:session:epoch:item` and is the upsert key. `cost_source` is `openrouter` for an estimate from the pricing catalog and `reported` when the agent sent its own amount; `cost_amount` is in `currency`.
+
+`price_amount` is a second, independent estimate made at export time from OpenRouter's rates in the pricing catalog; `price_input`, `price_output`, `price_cache_read` and `price_cache_write` are those rates in USD per million tokens, and `price_model` is the matched entry. All are `NULL` when OpenRouter does not list the model or the turn has no token counts. A rate the catalog omits is stored as used: `price_cache_read` 0, `price_cache_write` equal to the input rate.
 
 ```sql
 SELECT date_trunc('day', completed_at) AS day, agent, model,

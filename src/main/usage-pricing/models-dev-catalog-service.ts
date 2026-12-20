@@ -133,6 +133,17 @@ export function warmModelsDevCatalog(): void {
   }
 }
 
+export function whenModelsDevCatalogWarmed(): Promise<void> {
+  warmModelsDevCatalog()
+  return refreshInFlight ?? Promise.resolve()
+}
+
+/** OpenRouter's rate only, with no vendor or reseller fallback. */
+export function resolveOpenRouterPricingRate(rawModelId: string): ModelPricingRate | null {
+  const providers = liveCatalog?.providers.filter((entry) => entry.provider === 'openrouter')
+  return providers ? lookupModelInCatalog({ providers }, rawModelId) : null
+}
+
 export function resolveModelPricingRate(
   rawModelId: string | null | undefined
 ): ModelPricingRate | null {

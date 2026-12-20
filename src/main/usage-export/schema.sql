@@ -17,8 +17,23 @@ CREATE TABLE IF NOT EXISTS agent_turns (
   cost_amount numeric(14,6),
   currency text NOT NULL DEFAULT 'USD',
   cost_source text NOT NULL DEFAULT '',
+  price_amount numeric(14,6),
+  price_input numeric(14,6),
+  price_output numeric(14,6),
+  price_cache_read numeric(14,6),
+  price_cache_write numeric(14,6),
+  price_model text,
   exported_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Upgrades a table created before the price columns existed.
+ALTER TABLE agent_turns
+  ADD COLUMN IF NOT EXISTS price_amount numeric(14,6),
+  ADD COLUMN IF NOT EXISTS price_input numeric(14,6),
+  ADD COLUMN IF NOT EXISTS price_output numeric(14,6),
+  ADD COLUMN IF NOT EXISTS price_cache_read numeric(14,6),
+  ADD COLUMN IF NOT EXISTS price_cache_write numeric(14,6),
+  ADD COLUMN IF NOT EXISTS price_model text;
 
 CREATE INDEX IF NOT EXISTS agent_turns_completed_at ON agent_turns (completed_at);
 CREATE INDEX IF NOT EXISTS agent_turns_agent_model ON agent_turns (agent, model, completed_at);
