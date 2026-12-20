@@ -29,8 +29,6 @@ export const TUI_AGENT_AUTO_PICK_ORDER = [
   'antigravity',
   'grok',
   'copilot',
-  'opencode2',
-  'opencode',
   'mimo-code',
   'minimax-code',
   'ante',
@@ -69,6 +67,8 @@ export const TUI_AGENT_AUTO_PICK_ORDER = [
   'openclaw',
   'codebuddy',
   'jcode',
+  'opencode2',
+  'opencode',
   'maki'
 ] as const satisfies readonly TuiAgent[]
 
