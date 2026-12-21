@@ -67,12 +67,34 @@ export type AgentSessionTurnTokens = {
   cacheWrite: number
 }
 
+export const MAX_TURN_PRICE_PARTS = 128
+
+export type AgentSessionPricePart = {
+  model: string
+  tokens: AgentSessionTurnTokens
+  cacheWrite5m: number
+  cacheWrite1h: number
+  webSearchRequests: number
+  rates: {
+    provider: string
+    modelKey: string
+    aboveTokens: number
+    input: number
+    output: number
+    cacheRead: number
+    cacheWrite: number
+    cacheWrite1h?: number
+    webSearchUsd?: number
+  } | null
+}
+
 export type AgentSessionTurnCost = {
   amount: number | null
   currency: string
   source: AgentSessionCostSource
   model?: string
   tokens?: AgentSessionTurnTokens
+  priceDetails?: AgentSessionPricePart[]
   /** Orca's two first-turn checks disagreed, so this price may be wrong. */
   check?: true
   capturedAt: number
@@ -217,6 +239,8 @@ function sameTurnCost(left?: AgentSessionTurnCost, right?: AgentSessionTurnCost)
     left.tokens?.freshInput === right.tokens?.freshInput &&
     left.tokens?.output === right.tokens?.output &&
     left.tokens?.cacheRead === right.tokens?.cacheRead &&
-    left.tokens?.cacheWrite === right.tokens?.cacheWrite
+    left.tokens?.cacheWrite === right.tokens?.cacheWrite &&
+    (left.priceDetails === right.priceDetails ||
+      JSON.stringify(left.priceDetails) === JSON.stringify(right.priceDetails))
   )
 }

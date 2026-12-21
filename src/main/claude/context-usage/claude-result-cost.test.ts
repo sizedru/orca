@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { totalPriceUsd } from '../../usage-pricing/turn-price-details'
 import { ClaudeResultCost } from './claude-result-cost'
 
 it('counts a Claude process’s first running totals as neither turn nor session spend', () => {
@@ -37,7 +38,7 @@ it('counts a Claude process’s first running totals as neither turn nor session
       'next-turn',
       2
     )
-  ).toEqual({
+  ).toMatchObject({
     cost: { amount: 0.3, currency: 'USD', source: 'reported', capturedAt: 2 },
     turnCost: {
       amount: 0.3,
@@ -60,7 +61,7 @@ it('counts everything after /clear restarts the running totals', () => {
 
   expect(
     resultCost.record({ total_cost_usd: 0.2, modelUsage: usage(400) }, 'after-clear', 3)?.turnCost
-  ).toEqual({
+  ).toMatchObject({
     amount: 0.2,
     currency: 'USD',
     source: 'reported',
@@ -146,4 +147,48 @@ it('stays a baseline when the launch says resumed but the first totals look like
   expect(recorded?.turnCost).toMatchObject({ source: 'openrouter', check: true })
   expect(warn).toHaveBeenCalled()
   warn.mockRestore()
+})
+
+it('prices the per-model change in hourly writes and searches without replaying the fresh turn', () => {
+  const model = 'claude-sonnet-5-5'
+  const costs = new ClaudeResultCost(
+    { initialSessionCost: () => null },
+    () => model,
+    () => false
+  )
+  const first = costs.record(
+    {
+      total_cost_usd: 1,
+      usage: { cache_creation_input_tokens: 50 },
+      modelUsage: {
+        [model]: { cacheCreationInputTokens: 100, cacheCreationEphemeral1hInputTokens: 100 },
+        'claude-haiku-5-5': { inputTokens: 1000, webSearchRequests: 1 }
+      }
+    },
+    'one',
+    1
+  )
+  expect(first?.turnCost).toMatchObject({
+    source: 'reported',
+    amount: 1,
+    tokens: { freshInput: 1000, cacheWrite: 100 }
+  })
+  const second = costs.record(
+    {
+      total_cost_usd: 1.1602526,
+      modelUsage: {
+        [model]: {
+          inputTokens: 551,
+          outputTokens: 1404,
+          cacheReadInputTokens: 1053703,
+          cacheCreationInputTokens: 4011,
+          cacheCreationEphemeral1hInputTokens: 4011
+        },
+        'claude-haiku-5-5': { inputTokens: 31328, outputTokens: 2127, webSearchRequests: 3 }
+      }
+    },
+    'two',
+    2
+  )
+  expect(totalPriceUsd(second?.turnCost?.priceDetails ?? [])).toBe(0.1602526)
 })

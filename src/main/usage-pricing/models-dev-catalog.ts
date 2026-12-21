@@ -3,19 +3,24 @@ import {
   normalizeModelForPricing as claudePricingKey
 } from '../claude-usage/claude-model-pricing'
 import {
+  LONG_CONTEXT_THRESHOLD_TOKENS,
   MODEL_PRICING as CODEX_PRICING,
   normalizeModelForPricing as codexPricingKey
 } from '../codex-usage/codex-model-pricing'
-import { isUsageRecord, type NormalizedTurnTokens } from './token-usage-normalizer'
+import { isUsageRecord } from './token-usage-normalizer'
 
-export type ModelPricingRate = {
-  provider: string
-  modelKey: string
+type TokenRates = {
   inputPerMillionUsd: number
   outputPerMillionUsd: number
   cacheReadPerMillionUsd: number
   cacheWritePerMillionUsd: number
+}
+
+export type ModelPricingRate = TokenRates & {
+  provider: string
+  modelKey: string
   contextWindowTokens: number | null
+  contextTiers?: (TokenRates & { aboveTokens: number })[]
 }
 
 type IndexedModelEntry = ModelPricingRate & {
@@ -147,6 +152,31 @@ function finitePositiveInt(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : null
 }
 
+function contextTiers(raw: unknown): ModelPricingRate['contextTiers'] {
+  if (!Array.isArray(raw)) {
+    return undefined
+  }
+  const tiers: NonNullable<ModelPricingRate['contextTiers']> = []
+  for (const entry of raw) {
+    if (!isUsageRecord(entry) || !isUsageRecord(entry.tier) || entry.tier.type !== 'context') {
+      continue
+    }
+    const aboveTokens = finitePositiveInt(entry.tier.size)
+    const input = finiteNonNegative(entry.input)
+    const output = finiteNonNegative(entry.output)
+    if (aboveTokens && input !== null && output !== null) {
+      tiers.push({
+        aboveTokens,
+        inputPerMillionUsd: input,
+        outputPerMillionUsd: output,
+        cacheReadPerMillionUsd: finiteNonNegative(entry.cache_read) ?? input,
+        cacheWritePerMillionUsd: finiteNonNegative(entry.cache_write) ?? input
+      })
+    }
+  }
+  return tiers.sort((a, b) => b.aboveTokens - a.aboveTokens)
+}
+
 export type IndexedModelsDevCatalog = {
   providers: readonly IndexedProvider[]
 }
@@ -201,6 +231,7 @@ export function indexModelsDevCatalog(rawCatalog: unknown): IndexedModelsDevCata
         outputPerMillionUsd: output,
         cacheReadPerMillionUsd: cacheRead,
         cacheWritePerMillionUsd: cacheWrite,
+        contextTiers: contextTiers(costObj.tiers),
         contextWindowTokens
       })
     }
@@ -249,13 +280,26 @@ export function fallbackBuiltInModelRate(
   const codexKey = codexPricingKey(bare)
   const codex = codexKey ? CODEX_PRICING[codexKey] : undefined
   if (codex) {
+    const writeMultiplier = codexKey && /^gpt-(?:5\.[6-9]|[6-9])/.test(codexKey) ? 1.25 : 1
+    const long = codex.longContext
     return {
       provider: 'openai',
       modelKey: rawModelId,
       inputPerMillionUsd: codex.input,
       outputPerMillionUsd: codex.output,
       cacheReadPerMillionUsd: codex.cachedInput,
-      cacheWritePerMillionUsd: codex.input,
+      cacheWritePerMillionUsd: codex.input * writeMultiplier,
+      contextTiers: long
+        ? [
+            {
+              aboveTokens: LONG_CONTEXT_THRESHOLD_TOKENS,
+              inputPerMillionUsd: long.input,
+              outputPerMillionUsd: long.output,
+              cacheReadPerMillionUsd: long.cachedInput,
+              cacheWritePerMillionUsd: long.input * writeMultiplier
+            }
+          ]
+        : undefined,
       contextWindowTokens: null
     }
   }
@@ -273,17 +317,4 @@ export function fallbackBuiltInModelRate(
     }
   }
   return null
-}
-
-export function computeCatalogTurnCostUsd(
-  tokens: NormalizedTurnTokens,
-  rate: ModelPricingRate
-): number {
-  return (
-    (tokens.freshInput * rate.inputPerMillionUsd +
-      tokens.output * rate.outputPerMillionUsd +
-      tokens.cacheRead * rate.cacheReadPerMillionUsd +
-      tokens.cacheWrite * rate.cacheWritePerMillionUsd) /
-    1_000_000
-  )
 }

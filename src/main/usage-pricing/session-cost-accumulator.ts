@@ -2,11 +2,14 @@ import type { StructuredAgentSessionEventSink } from '../native-chat/agent-sessi
 import { BoundedMap } from '../../shared/collections/bounded-map'
 import {
   MAX_CONTEXT_MODEL_ID_CHARS,
+  MAX_TURN_PRICE_PARTS,
   type AgentSessionCost,
+  type AgentSessionPricePart,
   type AgentSessionTurnCost,
   type AgentSessionTurnTokens
 } from '../../shared/agent-session/conversation-context/agent-session-context-usage'
-import { estimateTurnCostFromCatalog } from './models-dev-catalog-service'
+import { mergePriceParts, pricePart, totalPriceUsd, type BillingSlice } from './turn-price-details'
+import { resolveModelPricingRate } from './models-dev-catalog-service'
 import { sumNormalizedTurnTokens, type NormalizedTurnTokens } from './token-usage-normalizer'
 
 type TurnCostState = {
@@ -14,6 +17,7 @@ type TurnCostState = {
   estimatedUsd: number
   currency: string
   model?: string
+  priceDetails?: AgentSessionPricePart[]
   tokens?: NormalizedTurnTokens
 }
 
@@ -157,7 +161,8 @@ export class SessionCostAccumulator {
 
   recordTurnTokens(input: {
     turnKey?: string
-    slices: readonly { model: string | null | undefined; tokens: NormalizedTurnTokens }[]
+    slices: readonly BillingSlice[]
+    capturePrices?: boolean
     capturedAt: number
     accumulateSteps?: boolean
   }): { cost?: AgentSessionCost; turnCost?: AgentSessionTurnCost } | null {
@@ -173,55 +178,36 @@ export class SessionCostAccumulator {
       input.slices.findLast((slice) => sanitizeModelId(slice.model))?.model
     )
 
-    const key = input.turnKey
-    const existing = key ? this.turns.get(key) : undefined
-    if (existing && existing.reportedAmount > 0) {
-      if (primaryModel) {
-        existing.model = primaryModel
-      }
-      existing.tokens =
-        input.accumulateSteps && existing.tokens
-          ? (sumNormalizedTurnTokens([existing.tokens, summed]) ?? summed)
-          : summed
-      const cost = this.currentSessionCost(input.capturedAt)
-      const turnCost = this.buildTurnCost(existing, input.capturedAt)
-      return cost ? { cost, ...(turnCost ? { turnCost } : {}) } : null
-    }
-
-    let estimatedSliceUsd = 0
-    let allPriced = true
-    for (const slice of input.slices) {
-      const est = estimateTurnCostFromCatalog(slice.model, slice.tokens)
-      if (est) {
-        estimatedSliceUsd += est.costUsd
-      } else {
-        allPriced = false
-      }
-    }
-    estimatedSliceUsd = allPriced ? roundCost(estimatedSliceUsd) : 0
-
+    const state = input.turnKey ? this.getOrCreateTurn(input.turnKey, 'USD') : undefined
+    const parts = input.slices.map((slice) => {
+      const model = sanitizeModelId(slice.model)
+      return pricePart(model ?? 'unknown', slice.tokens, resolveModelPricingRate(model), slice)
+    })
     let turnCost: AgentSessionTurnCost | undefined
-    if (key) {
-      const state = this.getOrCreateTurn(key, 'USD')
-      if (input.accumulateSteps) {
-        this.processEstimatedUsd = roundCost(this.processEstimatedUsd + estimatedSliceUsd)
-        state.estimatedUsd = roundCost(state.estimatedUsd + estimatedSliceUsd)
-        state.tokens = state.tokens
+    if (state) {
+      state.tokens =
+        input.accumulateSteps && state.tokens
           ? (sumNormalizedTurnTokens([state.tokens, summed]) ?? summed)
           : summed
-      } else {
-        this.processEstimatedUsd = roundCost(
-          Math.max(0, this.processEstimatedUsd - state.estimatedUsd) + estimatedSliceUsd
-        )
-        state.estimatedUsd = estimatedSliceUsd
-        state.tokens = summed
-      }
       if (primaryModel) {
         state.model = primaryModel
       }
+      if (input.capturePrices) {
+        state.priceDetails = mergePriceParts(
+          input.accumulateSteps ? (state.priceDetails ?? []) : [],
+          parts
+        )
+      }
+      if (state.reportedAmount === 0) {
+        const prior = state.estimatedUsd
+        const estimate = totalPriceUsd(state.priceDetails ?? parts) ?? 0
+        state.estimatedUsd =
+          input.accumulateSteps && !state.priceDetails ? roundCost(prior + estimate) : estimate
+        this.processEstimatedUsd = roundCost(this.processEstimatedUsd - prior + state.estimatedUsd)
+      }
       turnCost = this.buildTurnCost(state, input.capturedAt)
     } else {
-      this.processEstimatedUsd = roundCost(this.processEstimatedUsd + estimatedSliceUsd)
+      this.processEstimatedUsd = roundCost(this.processEstimatedUsd + (totalPriceUsd(parts) ?? 0))
     }
 
     const cost = this.currentSessionCost(input.capturedAt)
@@ -275,11 +261,16 @@ export class SessionCostAccumulator {
     capturedAt: number
   ): AgentSessionTurnCost | undefined {
     const tokens = toTurnTokens(state.tokens)
+    const priceDetails =
+      state.priceDetails && state.priceDetails.length <= MAX_TURN_PRICE_PARTS
+        ? state.priceDetails
+        : undefined
     if (state.reportedAmount > 0) {
       return {
         amount: state.reportedAmount,
         currency: state.currency,
         source: 'reported',
+        ...(priceDetails ? { priceDetails } : {}),
         ...(state.model ? { model: state.model } : {}),
         ...(tokens ? { tokens } : {}),
         capturedAt
@@ -290,6 +281,7 @@ export class SessionCostAccumulator {
         amount: state.estimatedUsd > 0 ? state.estimatedUsd : null,
         currency: 'USD',
         source: 'openrouter',
+        ...(priceDetails ? { priceDetails } : {}),
         ...(state.model ? { model: state.model } : {}),
         ...(tokens ? { tokens } : {}),
         capturedAt

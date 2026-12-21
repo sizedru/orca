@@ -3,6 +3,7 @@
 import * as z from 'zod'
 import {
   MAX_CONTEXT_CATEGORIES,
+  MAX_TURN_PRICE_PARTS,
   MAX_CONTEXT_CATEGORY_NAME_CHARS,
   MAX_CONTEXT_MODEL_ID_CHARS,
   type AgentSessionContextUsage
@@ -34,6 +35,34 @@ export const AgentSessionTurnTokensSchema = lazyZodSchema(() =>
   })
 )
 
+export const AgentSessionPriceDetailsSchema = lazyZodSchema(() =>
+  z
+    .array(
+      z.object({
+        model: ModelId,
+        tokens: AgentSessionTurnTokensSchema,
+        cacheWrite5m: TokenCount,
+        cacheWrite1h: TokenCount,
+        webSearchRequests: TokenCount,
+        rates: z
+          .object({
+            provider: ModelId,
+            modelKey: ModelId,
+            aboveTokens: TokenCount,
+            input: TokenCount,
+            output: TokenCount,
+            cacheRead: TokenCount,
+            cacheWrite: TokenCount,
+            cacheWrite1h: TokenCount.optional(),
+            webSearchUsd: TokenCount.optional()
+          })
+          .nullable()
+      })
+    )
+    .min(1)
+    .max(MAX_TURN_PRICE_PARTS)
+)
+
 export const AgentSessionTurnCostSchema = lazyZodSchema(() =>
   z.object({
     amount: z.number().finite().nonnegative().nullable(),
@@ -41,6 +70,7 @@ export const AgentSessionTurnCostSchema = lazyZodSchema(() =>
     source: AgentSessionCostSourceSchema,
     model: ModelId.optional(),
     tokens: AgentSessionTurnTokensSchema.optional(),
+    priceDetails: AgentSessionPriceDetailsSchema.optional(),
     check: z.literal(true).optional(),
     capturedAt: CapturedAt
   })

@@ -1,7 +1,7 @@
-import {
-  computeCatalogTurnCostUsd,
-  type ModelPricingRate
-} from '../usage-pricing/models-dev-catalog'
+import { AgentSessionPriceDetailsSchema } from '../../shared/agent-session/conversation-context/agent-session-context-usage-schema'
+import type { AgentSessionPricePart } from '../../shared/agent-session/conversation-context/agent-session-context-usage'
+import { pricePart, totalPriceUsd } from '../usage-pricing/turn-price-details'
+import type { ModelPricingRate } from '../usage-pricing/models-dev-catalog'
 import { isUsageRecord } from '../usage-pricing/token-usage-normalizer'
 
 export const USAGE_EXPORT_SETTLE_MS = 45_000
@@ -44,6 +44,7 @@ export type UsageExportRow = {
   priceCacheRead: number | null
   priceCacheWrite: number | null
   priceModel: string | null
+  priceDetails?: AgentSessionPricePart[]
 }
 
 export type UsageExportRateLookup = (model: string) => ModelPricingRate | null
@@ -56,14 +57,34 @@ function priceColumns(
   // A turn with no token counts must not read as a free one.
   const priced = totalTokens > 0 ? rate : null
   return {
-    priceAmount: priced
-      ? computeCatalogTurnCostUsd({ ...tokens, thought: 0, totalTokens }, priced)
-      : null,
+    priceAmount: priced ? totalPriceUsd([pricePart(priced.modelKey, tokens, priced)]) : null,
     priceInput: priced?.inputPerMillionUsd ?? null,
     priceOutput: priced?.outputPerMillionUsd ?? null,
     priceCacheRead: priced?.cacheReadPerMillionUsd ?? null,
     priceCacheWrite: priced?.cacheWritePerMillionUsd ?? null,
     priceModel: priced ? `${priced.provider}/${priced.modelKey}` : null
+  }
+}
+
+function detailedPriceColumns(parts: AgentSessionPricePart[]) {
+  const priced = parts.every((part) => part.rates?.provider === 'openrouter')
+  const rates = priced && parts.length === 1 ? parts[0].rates : null
+  const models = new Set(parts.map((part) => part.rates?.modelKey))
+  const { cacheWrite1h, tokens } = parts[0]
+  return {
+    priceDetails: parts,
+    priceAmount: priced ? totalPriceUsd(parts) : null,
+    priceInput: rates?.input ?? null,
+    priceOutput: rates?.output ?? null,
+    priceCacheRead: rates?.cacheRead ?? null,
+    priceCacheWrite: !rates
+      ? null
+      : cacheWrite1h === 0
+        ? rates.cacheWrite
+        : cacheWrite1h === tokens.cacheWrite
+          ? (rates.cacheWrite1h ?? null)
+          : null,
+    priceModel: priced && models.size === 1 ? `openrouter/${parts[0].rates?.modelKey}` : null
   }
 }
 
@@ -117,6 +138,9 @@ export function buildUsageExportRow(
     startedAt === null || completedAt === null ? null : Math.max(0, completedAt - startedAt)
   const separator = source.workspaceId.indexOf('::')
   const model = typeof turnCost.model === 'string' ? turnCost.model : ''
+  const details = turnCost.priceDetails
+    ? AgentSessionPriceDetailsSchema.safeParse(turnCost.priceDetails)
+    : undefined
   const counts = {
     freshInput: tokenCount(tokens.freshInput),
     output: tokenCount(tokens.output),
@@ -142,6 +166,8 @@ export function buildUsageExportRow(
     costAmount: finiteNumber(turnCost.amount),
     currency: typeof turnCost.currency === 'string' ? turnCost.currency : 'USD',
     costSource: typeof turnCost.source === 'string' ? turnCost.source : '',
-    ...priceColumns(lookupRate(model), counts)
+    ...(details?.success
+      ? detailedPriceColumns(details.data)
+      : priceColumns(details ? null : lookupRate(model), counts))
   }
 }

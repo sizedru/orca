@@ -75,9 +75,19 @@ export class UsageExportSink {
     if (rows.length === 0) {
       return
     }
-    const records = rows.map(toRecord)
+    // The optional migration can land while this host is running.
+    const [schema] = await this.sql<{ available: boolean }[]>`
+      SELECT EXISTS (
+        SELECT FROM pg_attribute WHERE attrelid = 'agent_turns'::regclass
+          AND attname = 'price_details' AND NOT attisdropped
+      ) AS available`
+    const columns = schema.available ? ([...COLUMNS, 'price_details'] as const) : COLUMNS
+    const records = rows.map((row) => ({
+      ...toRecord(row),
+      price_details: row.priceDetails ? this.sql.json(row.priceDetails) : null
+    }))
     await this.sql`
-      INSERT INTO agent_turns ${this.sql(records, ...COLUMNS)}
+      INSERT INTO agent_turns ${this.sql(records, ...columns)}
       ON CONFLICT (turn_id) DO UPDATE SET
         revision = EXCLUDED.revision,
         model = EXCLUDED.model,
@@ -96,6 +106,7 @@ export class UsageExportSink {
         price_cache_read = EXCLUDED.price_cache_read,
         price_cache_write = EXCLUDED.price_cache_write,
         price_model = EXCLUDED.price_model,
+        ${schema.available ? this.sql`price_details = EXCLUDED.price_details,` : this.sql``}
         exported_at = now()
       WHERE EXCLUDED.revision > agent_turns.revision`
   }

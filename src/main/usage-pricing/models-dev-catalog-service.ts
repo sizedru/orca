@@ -3,14 +3,12 @@ import { dirname, join } from 'node:path'
 import { durableWriteTempPath, writeFileDurable } from '../filesystem/durable-file-write'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import {
-  computeCatalogTurnCostUsd,
   fallbackBuiltInModelRate,
   indexModelsDevCatalog,
   lookupModelInCatalog,
   type IndexedModelsDevCatalog,
   type ModelPricingRate
 } from './models-dev-catalog'
-import type { NormalizedTurnTokens } from './token-usage-normalizer'
 
 const MODELS_DEV_URL = 'https://models.dev/api.json'
 const CACHE_FILE_NAME = 'orca-models-dev-catalog.json'
@@ -152,15 +150,4 @@ export function resolveModelPricingRate(
     return null
   }
   return lookupModelInCatalog(liveCatalog, rawModelId) ?? fallbackBuiltInModelRate(rawModelId)
-}
-
-export function estimateTurnCostFromCatalog(
-  rawModelId: string | null | undefined,
-  tokens: NormalizedTurnTokens
-): { costUsd: number; rate: ModelPricingRate } | null {
-  const rate = resolveModelPricingRate(rawModelId)
-  if (!rate) {
-    return null
-  }
-  return { costUsd: computeCatalogTurnCostUsd(tokens, rate), rate }
 }

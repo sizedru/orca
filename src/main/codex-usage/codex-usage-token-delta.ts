@@ -3,6 +3,7 @@ import { ensureNumber } from '../usage/source-input/usage-record-coercion'
 export type CodexUsageRawUsage = {
   inputTokens: number
   cachedInputTokens: number
+  cacheWriteInputTokens?: number
   outputTokens: number
   reasoningOutputTokens: number
   totalTokens: number
@@ -29,6 +30,7 @@ export function normalizeRawUsage(value: unknown): CodexUsageRawUsage | null {
   return {
     inputTokens,
     cachedInputTokens,
+    cacheWriteInputTokens: ensureNumber(record.cache_write_input_tokens),
     outputTokens,
     reasoningOutputTokens,
     // Legacy logs may omit totals; reasoning is already included in output.
@@ -43,6 +45,10 @@ function subtractRawUsage(
   return {
     inputTokens: Math.max(current.inputTokens - (previous?.inputTokens ?? 0), 0),
     cachedInputTokens: Math.max(current.cachedInputTokens - (previous?.cachedInputTokens ?? 0), 0),
+    cacheWriteInputTokens: Math.max(
+      (current.cacheWriteInputTokens ?? 0) - (previous?.cacheWriteInputTokens ?? 0),
+      0
+    ),
     outputTokens: Math.max(current.outputTokens - (previous?.outputTokens ?? 0), 0),
     reasoningOutputTokens: Math.max(
       current.reasoningOutputTokens - (previous?.reasoningOutputTokens ?? 0),
@@ -56,6 +62,7 @@ function addRawUsage(left: CodexUsageRawUsage, right: CodexUsageRawUsage): Codex
   return {
     inputTokens: left.inputTokens + right.inputTokens,
     cachedInputTokens: left.cachedInputTokens + right.cachedInputTokens,
+    cacheWriteInputTokens: (left.cacheWriteInputTokens ?? 0) + (right.cacheWriteInputTokens ?? 0),
     outputTokens: left.outputTokens + right.outputTokens,
     reasoningOutputTokens: left.reasoningOutputTokens + right.reasoningOutputTokens,
     totalTokens: left.totalTokens + right.totalTokens
@@ -66,6 +73,7 @@ function rawUsageEquals(left: CodexUsageRawUsage, right: CodexUsageRawUsage): bo
   return (
     left.inputTokens === right.inputTokens &&
     left.cachedInputTokens === right.cachedInputTokens &&
+    (left.cacheWriteInputTokens ?? 0) === (right.cacheWriteInputTokens ?? 0) &&
     left.outputTokens === right.outputTokens &&
     left.reasoningOutputTokens === right.reasoningOutputTokens
   )
@@ -75,6 +83,7 @@ function rawUsageIsMonotonic(current: CodexUsageRawUsage, previous: CodexUsageRa
   return (
     current.inputTokens >= previous.inputTokens &&
     current.cachedInputTokens >= previous.cachedInputTokens &&
+    (current.cacheWriteInputTokens ?? 0) >= (previous.cacheWriteInputTokens ?? 0) &&
     current.outputTokens >= previous.outputTokens &&
     current.reasoningOutputTokens >= previous.reasoningOutputTokens
   )
@@ -82,7 +91,11 @@ function rawUsageIsMonotonic(current: CodexUsageRawUsage, previous: CodexUsageRa
 
 function rawUsageMagnitude(usage: CodexUsageRawUsage): number {
   return (
-    usage.inputTokens + usage.cachedInputTokens + usage.outputTokens + usage.reasoningOutputTokens
+    usage.inputTokens +
+    usage.cachedInputTokens +
+    (usage.cacheWriteInputTokens ?? 0) +
+    usage.outputTokens +
+    usage.reasoningOutputTokens
   )
 }
 
@@ -165,7 +178,8 @@ export function buildCodexUsageEventKey(
           usage.cachedInputTokens,
           usage.outputTokens,
           usage.reasoningOutputTokens,
-          usage.totalTokens
+          usage.totalTokens,
+          ...(usage.cacheWriteInputTokens ? [usage.cacheWriteInputTokens] : [])
         ].join(',')
       : ''
   return [recordIdentity, tupleOf(totalUsage), tupleOf(lastUsage)].join('|')

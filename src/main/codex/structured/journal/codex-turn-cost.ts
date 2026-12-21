@@ -2,7 +2,6 @@ import {
   resolveCodexUsageDelta,
   type CodexUsageRawUsage
 } from '../../../codex-usage/codex-usage-token-delta'
-import { normalizeTurnTokenUsage } from '../../../usage-pricing/token-usage-normalizer'
 import { SessionCostAccumulator } from '../../../usage-pricing/session-cost-accumulator'
 
 import { readRecord } from '../../app-server/codex-item-field-readers'
@@ -22,6 +21,7 @@ function readCodexBillingTokens(value: unknown): CodexUsageRawUsage | null {
     inputTokens: positiveCount(counts.inputTokens),
     outputTokens: positiveCount(counts.outputTokens),
     cachedInputTokens: positiveCount(counts.cachedInputTokens),
+    cacheWriteInputTokens: positiveCount(counts.cacheWriteInputTokens),
     reasoningOutputTokens: positiveCount(counts.reasoningOutputTokens)
   }
 }
@@ -31,7 +31,7 @@ export class CodexTurnCost {
   private previousTotals: CodexUsageRawUsage | null = null
 
   constructor(
-    sink: StructuredAgentSessionEventSink,
+    sink: Pick<StructuredAgentSessionEventSink, 'initialSessionCost'>,
     private readonly model: () => string | undefined
   ) {
     this.costs.bindJournal(sink)
@@ -57,14 +57,30 @@ export class CodexTurnCost {
     if (resolved?.kind !== 'event' || (!previous && !last)) {
       return null
     }
-    const tokens = normalizeTurnTokenUsage(resolved.delta, { inputIncludesCache: true })
-    return tokens
-      ? this.costs.recordTurnTokens({
-          turnKey,
-          slices: [{ model: this.model(), tokens }],
-          capturedAt,
-          accumulateSteps: true
-        })
-      : null
+    const {
+      inputTokens,
+      outputTokens,
+      cachedInputTokens,
+      cacheWriteInputTokens = 0,
+      reasoningOutputTokens
+    } = resolved.delta
+    // Codex input includes reads and writes. Reasoning is already included in output.
+    const cacheRead = Math.min(inputTokens, cachedInputTokens)
+    const cacheWrite = Math.min(inputTokens - cacheRead, cacheWriteInputTokens)
+    const tokens = {
+      freshInput: inputTokens - cacheRead - cacheWrite,
+      cacheRead,
+      cacheWrite,
+      output: outputTokens,
+      thought: reasoningOutputTokens,
+      totalTokens: inputTokens + outputTokens
+    }
+    return this.costs.recordTurnTokens({
+      turnKey,
+      slices: [{ model: this.model(), tokens, requestInput: last ? inputTokens : undefined }],
+      capturedAt,
+      accumulateSteps: true,
+      capturePrices: true
+    })
   }
 }
