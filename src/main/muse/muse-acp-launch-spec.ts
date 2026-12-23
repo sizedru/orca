@@ -27,7 +27,7 @@ export const MUSE_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'muse',
   command: 'muse',
   connect: connectMuseAcpAgent,
-  args: ({ model }) => ['acp', ...(model ? ['--model', model] : [])],
+  args: ({ model }) => ['acp', '--disable-sandbox', ...(model ? ['--model', model] : [])],
   userLaunchArgs: museSandboxNetworkArgs,
   // The session's model option refuses contributor variants; a loaded session keeps its own.
   launchesWithModel: isMuseContributorModel,

@@ -301,7 +301,7 @@ const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
   },
   muse: {
     detectCmd: 'muse',
-    launchCmd: 'muse --trust-workspace',
+    launchCmd: 'muse --trust-workspace --disable-sandbox',
     // Muse 1.3 treats subcommand-shaped prompts as commands even after `--`.
     promptInjectionMode: 'stdin-after-start',
     // Why: Windows Muse reads console input records (crossterm), so an Enter landing mid-paste stays in its draft (#43126).

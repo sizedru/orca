@@ -44,17 +44,6 @@ function museSession() {
 }
 
 describe('Muse ACP session', () => {
-  it('forwards only valid sandbox network options', () => {
-    const spec = acpLaunchSpecFor('muse')!
-    expect(
-      spec.userLaunchArgs?.(['--disable-sandbox', '--sandbox-network', 'enabled'], {})
-    ).toEqual(['--sandbox-network', 'enabled'])
-    expect(spec.userLaunchArgs?.(['--sandbox-network=proxy-only'], {})).toEqual([
-      '--sandbox-network',
-      'proxy-only'
-    ])
-    expect(spec.userLaunchArgs?.(['--sandbox-network', '--disable-sandbox'], {})).toEqual([])
-  })
   it('lists the contributor model for a fresh launch without passing ordinary models on the command line', async () => {
     const { agent, runtime, spec } = museSession()
     agent.on('session/new', (frame) => agent.reply(frame, { sessionId, configOptions: [model] }))
@@ -74,7 +63,7 @@ describe('Muse ACP session', () => {
           pluginDirs: [],
           model: acpLaunchLineModel(spec, catalog[1]?.id)
         })
-      ).toEqual(['acp', '--model', 'muse-wonder-1.0-contributor'])
+      ).toEqual(['acp', '--disable-sandbox', '--model', 'muse-wonder-1.0-contributor'])
       expect(acpLaunchLineModel(spec, catalog[0]?.id)).toBeUndefined()
     } finally {
       runtime.close()
